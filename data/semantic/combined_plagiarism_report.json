@@ -1,0 +1,1410 @@
+{
+  "success": true,
+  "message": "Combined exact and semantic plagiarism check completed.",
+  "summary": {
+    "total_pages": 2,
+    "total_sentences": 30,
+    "total_words": 469,
+    "exact_sentences": 9,
+    "semantic_sentences": 21,
+    "original_sentences": 0,
+    "exact_words": 136,
+    "semantic_words": 333,
+    "original_words": 0,
+    "exact_plagiarism_percentage": 29.0,
+    "semantic_plagiarism_percentage": 71.0,
+    "overall_plagiarism_percentage": 100.0,
+    "original_percentage": 0.0,
+    "semantic_threshold": 0.83,
+    "semantic_threshold_percentage": 83.0,
+    "semantic_database_vectors": 100000,
+    "semantic_search_time_seconds": 5.0414
+  },
+  "exact_matches": [
+    {
+      "page_number": 1,
+      "uploaded_sentence": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے۔",
+      "normalized_sentence": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے",
+      "sentence_hash": "125071323a1059edf6522e51e43cd3b480d88ec51ab9d2b8cdbb27c953416a41",
+      "word_count": 22,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "ur_part_00000_rg00000_doc00079",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی۔",
+      "normalized_sentence": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی",
+      "sentence_hash": "02bc4d8036efd656fd61261088194a44080dc233b7982004365fe38c2c689326",
+      "word_count": 12,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا۔",
+      "normalized_sentence": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا",
+      "sentence_hash": "aedbb909074781e8b0428ee6ae3553c106f4281dc0cba1698fcfeda69e72537e",
+      "word_count": 21,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی۔",
+      "normalized_sentence": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی",
+      "sentence_hash": "2b27978588a84f3209dcac1ebaa515ae4a3822e5633536c60d1c9bc7286ca5d3",
+      "word_count": 9,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا۔",
+      "normalized_sentence": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا",
+      "sentence_hash": "dbfdd5dc86e2b4cc501320899cf27221fab3eadc5767febd161a9d143d245aa7",
+      "word_count": 17,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "کوئی اسے خط کیوں لکھتا، سب اسے بھول چکے تھے۔",
+      "normalized_sentence": "کوئی اسے خط کیوں لکھتا سب اسے بھول چکے تھے",
+      "sentence_hash": "93446b6caf1a57639fe92797a1cacf435e12e581e00125f128f17895365e2114",
+      "word_count": 10,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "کوئی اسے خط کیوں لکھتا، سب اسے بھول چکے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے۔",
+      "normalized_sentence": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے",
+      "sentence_hash": "510663aaf5ad8a1d7e2965a9b4dcafd01f90582f49f832be0bad51e84da69992",
+      "word_count": 15,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے۔",
+      "normalized_sentence": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے",
+      "sentence_hash": "d98c1c02375f0c3ec112e9532b99073d7471cd896a0ef3a9f828768ace1b47ef",
+      "word_count": 15,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "ur_part_00000_rg00000_doc00092",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اس کے علاوہ یہ منہ کی مختلف بیماریوں کے لئے بھی نہایت فائدہ مند ہے۔",
+      "normalized_sentence": "اس کے علاوہ یہ منہ کی مختلف بیماریوں کے لئے بھی نہایت فائدہ مند ہے",
+      "sentence_hash": "38856593b9d5709190b2a3b85103520dad8a1e5e7dbd84d29122e25edef024ea",
+      "word_count": 15,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "اس کے علاوہ یہ منہ کی مختلف بیماریوں کے لئے بھی نہایت فائدہ مند ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "ur_part_00000_rg00000_doc00092",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    }
+  ],
+  "semantic_matches": [
+    {
+      "page_number": 1,
+      "uploaded_sentence": "Asloob Combined Plagiarism Web Test لاش کی شناخت یاسمین کے نام سے ہوئی ہے۔",
+      "normalized_sentence": "Asloob Combined Plagiarism Web Test لاش کی شناخت یاسمین کے نام سے ہوئی ہے",
+      "sentence_hash": "b4b337329fceb70925196a19339739b2139c3533b39a90ece1049b15ab4130ee",
+      "word_count": 14,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.922113,
+      "similarity_percentage": 92.21,
+      "matched_text": "لاش کی شناخت یاسمین کے نام سے ہوئی ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "semantic_file0_rg0_doc79",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "آم مختلف قسم کے انزائم پر مشتمل ہوتا ہے۔",
+      "normalized_sentence": "آم مختلف قسم کے انزائم پر مشتمل ہوتا ہے",
+      "sentence_hash": "1998d120a5ecb94b628fbf3b7cc6668dcdecc0e067a06398c0a43c0d1b7ea302",
+      "word_count": 9,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.932639,
+      "similarity_percentage": 93.26,
+      "matched_text": "(1) آم مختلف قسم کے اینزائم پر مشتمل ہوتا ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "گرمیاں آ چکی ہیں اور بازار میں آم بھی دستیاب ہیں۔",
+      "normalized_sentence": "گرمیاں آ چکی ہیں اور بازار میں آم بھی دستیاب ہیں",
+      "sentence_hash": "9ea9febc11e42d1a3e4f488bc510a447946393801f027601181ae4afbf75f744",
+      "word_count": 11,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.933148,
+      "similarity_percentage": 93.31,
+      "matched_text": "آم کیوں کھائے جائیں گرمیاں آ چکی ہیں اور بازار میں آم بھی دستیاب ہیں۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "مقتولہ کی شناخت یاسمین کے طور پر کی گئی۔",
+      "normalized_sentence": "مقتولہ کی شناخت یاسمین کے طور پر کی گئی",
+      "sentence_hash": "77467b1da31dc67c11c3104ef8a672287425b867d5ab5f58586d57e0a7d46e4f",
+      "word_count": 9,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.924789,
+      "similarity_percentage": 92.48,
+      "matched_text": "لاش کی شناخت یاسمین کے نام سے ہوئی ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "semantic_file0_rg0_doc79",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "تحقیقات سے ظاہر ہوتا ہے کہ گلا دبانا موت کی وجہ ہو سکتا ہے جبکہ پیٹ پر چھری کا زخم بھی پایا گیا۔",
+      "normalized_sentence": "تحقیقات سے ظاہر ہوتا ہے کہ گلا دبانا موت کی وجہ ہو سکتا ہے جبکہ پیٹ پر چھری کا زخم بھی پایا گیا",
+      "sentence_hash": "db4feb6dedb9ffda903d0b157678a33ab9179b5eb5e13ae7d4eeae9b088079a3",
+      "word_count": 23,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.891596,
+      "similarity_percentage": 89.16,
+      "matched_text": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "semantic_file0_rg0_doc79",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "آم میں کئی اقسام کے قدرتی انزائم پائے جاتے ہیں۔",
+      "normalized_sentence": "آم میں کئی اقسام کے قدرتی انزائم پائے جاتے ہیں",
+      "sentence_hash": "63ebbc6d1d30a0396f628882f1e08e92d039cfd1c5fd67d3c8a434c07b441499",
+      "word_count": 10,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.891827,
+      "similarity_percentage": 89.18,
+      "matched_text": "(1) آم مختلف قسم کے اینزائم پر مشتمل ہوتا ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "بچپن ہی میں اس کے ماں باپ الگ ہو گئے تھے۔",
+      "normalized_sentence": "بچپن ہی میں اس کے ماں باپ الگ ہو گئے تھے",
+      "sentence_hash": "ae4542b6d56d88c3416c14961fe019123bfe5f4cda33c4ef7831536042b04dc0",
+      "word_count": 11,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.91104,
+      "similarity_percentage": 91.1,
+      "matched_text": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اس کی بیوی ریسٹورنٹ میں شام کی شفٹ کرتی تھی اور وہ بھی وہاں کام کے لیے جاتا تھا۔",
+      "normalized_sentence": "اس کی بیوی ریسٹورنٹ میں شام کی شفٹ کرتی تھی اور وہ بھی وہاں کام کے لیے جاتا تھا",
+      "sentence_hash": "80ea737abf0b0beee79995e788388f42c9fcaf49bc0c6f61ea3ba4dfadc51fd4",
+      "word_count": 19,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.928549,
+      "similarity_percentage": 92.85,
+      "matched_text": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اسٹیفن کی والدہ اکثر بیمار رہتی تھیں۔",
+      "normalized_sentence": "اسٹیفن کی والدہ اکثر بیمار رہتی تھیں",
+      "sentence_hash": "f7d05ca5924cebc119844b6e921dca1f4c78de0058f9ac5481654e63b6e4b167",
+      "word_count": 7,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.927397,
+      "similarity_percentage": 92.74,
+      "matched_text": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "گھر واپس آنے پر انہیں ڈاک سے آیا ہوا ایک لفافہ ملا جو ان کا انتظار کر رہا تھا۔",
+      "normalized_sentence": "گھر واپس آنے پر انہیں ڈاک سے آیا ہوا ایک لفافہ ملا جو ان کا انتظار کر رہا تھا",
+      "sentence_hash": "a19737f4ba2cb5198fe7a209a48de92d01d8268534d6917aa6b5447a161cfaca",
+      "word_count": 19,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.95343,
+      "similarity_percentage": 95.34,
+      "matched_text": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اسے حیرت تھی کہ اسے خط کس نے بھیجا کیونکہ سب لوگ اسے بھول چکے تھے۔",
+      "normalized_sentence": "اسے حیرت تھی کہ اسے خط کس نے بھیجا کیونکہ سب لوگ اسے بھول چکے تھے",
+      "sentence_hash": "88c53563521d656db2fb3fc595193ba6f586900653a57b60b896eb23b0f1351a",
+      "word_count": 16,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.921519,
+      "similarity_percentage": 92.15,
+      "matched_text": "کوئی اسے خط کیوں لکھتا، سب اسے بھول چکے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "بل ادا نہ کر سکنے کی وجہ سے ان کے گھر ٹیلی فون موجود نہیں تھا۔",
+      "normalized_sentence": "بل ادا نہ کر سکنے کی وجہ سے ان کے گھر ٹیلی فون موجود نہیں تھا",
+      "sentence_hash": "fe0773eb932c00c1e95041d0fb2e12fb48053f41b595bad4c1c03c4a77dfe007",
+      "word_count": 16,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.959421,
+      "similarity_percentage": 95.94,
+      "matched_text": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "یہ بوٹی نزلہ زکام کے علاج میں بھی بہت فائدہ مند سمجھی جاتی ہے۔",
+      "normalized_sentence": "یہ بوٹی نزلہ زکام کے علاج میں بھی بہت فائدہ مند سمجھی جاتی ہے",
+      "sentence_hash": "0c47108d687fcb788a08ef0bb5c7587cc2fc6eaa628cf796cad2896b4328160f",
+      "word_count": 14,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.925465,
+      "similarity_percentage": 92.55,
+      "matched_text": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "آسلوب کی اس آزمائشی فائل میں جامنی رنگ کے فرضی نشان صرف نظام کی جانچ کے مقصد سے شامل کیے گئے ہیں۔",
+      "normalized_sentence": "آسلوب کی اس آزمائشی فائل میں جامنی رنگ کے فرضی نشان صرف نظام کی جانچ کے مقصد سے شامل کیے گئے ہیں",
+      "sentence_hash": "d55906bf1122eba5c824f95ad469bbdaefcd72498a944d438b711dfa1a4f4f4d",
+      "word_count": 22,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.850593,
+      "similarity_percentage": 85.06,
+      "matched_text": "تجویز کرتا ہوں غلطی کی جانچ پڑتال ایکسل میں موجود ، فی الحال صرف ورژن کے لئے دستیاب ہے میز درخواست.",
+      "sources": [
+        {
+          "url": "https://kannadamedia.xyz/category-16/page-448817.html",
+          "source": "mC4",
+          "timestamp": "2022/05/28 10:44:38",
+          "document_id": "semantic_file0_rg0_doc578",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "اس تجربے میں نیلے دائرے کی ایک خیالی مثال کسی حقیقی خبر یا مضمون سے متعلق نہیں ہے۔",
+      "normalized_sentence": "اس تجربے میں نیلے دائرے کی ایک خیالی مثال کسی حقیقی خبر یا مضمون سے متعلق نہیں ہے",
+      "sentence_hash": "8cdab3011bda271fbd135858643c667dfbf4d23aac33f6bfe43363b036a755ab",
+      "word_count": 18,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.863393,
+      "similarity_percentage": 86.34,
+      "matched_text": "ایسٹ انڈیا کمپنی کے متعلق کچھ ایسے حقائق معلوم ہوتے ہیں جن کا تاریخ میں کوئی مثال نہیں ملتا.",
+      "sources": [
+        {
+          "url": "https://www.humsub.com.pk/396318/asghar-soomro-2/",
+          "source": "mC4",
+          "timestamp": "2021/06/21 14:10:24",
+          "document_id": "semantic_file0_rg2_doc360",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 2
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "آسلوب کی جانچ فائل میں ایک خیالی روبوٹ دروازے کے پاس خاموشی سے کھڑا ہے۔",
+      "normalized_sentence": "آسلوب کی جانچ فائل میں ایک خیالی روبوٹ دروازے کے پاس خاموشی سے کھڑا ہے",
+      "sentence_hash": "b31be78be380dbb0453765f12907c14da22914f6e012bbc46a9d21fe89429c63",
+      "word_count": 15,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.865708,
+      "similarity_percentage": 86.57,
+      "matched_text": "حمود الرحمٰن کمیشن رپورٹ نہ جانے کس سرد خانے میں پڑی گل سڑ رہی ہے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/387762-jamhoriyat-ki-bay-basi",
+          "source": "mC4",
+          "timestamp": "2018/06/22 07:34:34",
+          "document_id": "semantic_file0_rg4_doc25",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 4
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "یہ جملہ خاص طور پر اس لیے لکھا گیا ہے تاکہ نظام اسے ماخذ کے بغیر نیا متن سمجھے۔",
+      "normalized_sentence": "یہ جملہ خاص طور پر اس لیے لکھا گیا ہے تاکہ نظام اسے ماخذ کے بغیر نیا متن سمجھے",
+      "sentence_hash": "b6626ff5565332d5c031ff8cfb18d7677be487df00d1560bd16c5983e6ec78a3",
+      "word_count": 19,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.882839,
+      "similarity_percentage": 88.28,
+      "matched_text": "ان کے کالم میں یہ جملہ کسی اور پس منظر کے ساتھ کشور ناہید کے لیے لکھا گیا تھا۔",
+      "sources": [
+        {
+          "url": "http://lib.bazmeurdu.net/%D8%B9%DA%A9%D8%A7%D8%B3-%D8%A7%D9%86%D9%B9%D8%B1-%D9%86%DB%8C%D8%B4%D9%86%D9%84-%D8%B4%D9%85%D8%A7%D8%B1%DB%81-%DB%B2%DB%B1%DB%94%DB%94%DB%94-%D9%85%D8%AF%DB%8C%D8%B1%D8%A7%D9%86-%D8%A7%D8%B1%D8%B4/?wpfpaction=add&postid=8542",
+          "source": "mC4",
+          "timestamp": "2019/12/13 07:49:45",
+          "document_id": "semantic_file0_rg2_doc305",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 2
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "تجرباتی کاغذ کے آخری حصے میں تین فرضی ستاروں کا ذکر صرف سافٹ ویئر جانچ کے لیے کیا گیا ہے۔",
+      "normalized_sentence": "تجرباتی کاغذ کے آخری حصے میں تین فرضی ستاروں کا ذکر صرف سافٹ ویئر جانچ کے لیے کیا گیا ہے",
+      "sentence_hash": "df045bf1853a7cabbc64d5359264c428968830c0d4a7b91aa0c2a4cb79cb5665",
+      "word_count": 20,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.854094,
+      "similarity_percentage": 85.41,
+      "matched_text": "ميچ جيتنے کیلئے کيرلا کی ٹيم کو صرف 3 رنز کا ہدف درکار تھا۔",
+      "sources": [
+        {
+          "url": "https://nation92.com/latest-news/2740/",
+          "source": "mC4",
+          "timestamp": "2020/01/22 19:59:59",
+          "document_id": "semantic_file0_rg0_doc927",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "اس مصنوعی عبارت میں نارنجی کشتی اور چاندی کے درخت کا تعلق کسی حقیقی واقعے سے نہیں ہے۔",
+      "normalized_sentence": "اس مصنوعی عبارت میں نارنجی کشتی اور چاندی کے درخت کا تعلق کسی حقیقی واقعے سے نہیں ہے",
+      "sentence_hash": "e8a01b0a3e30919897dddc6d666ae6f2bd917063ba3eaeaec97b402396c43b73",
+      "word_count": 18,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.881122,
+      "similarity_percentage": 88.11,
+      "matched_text": "چاندنی بصری اثرات کے لئے خالصتا ہے اور یہ مرجان کی ترقی کے لئے کوئی مقصد نہیں ہے.",
+      "sources": [
+        {
+          "url": "https://ur.orphek.com/night-view-coral-fluorescent/",
+          "source": "mC4",
+          "timestamp": "2020/05/26 16:51:12",
+          "document_id": "semantic_file0_rg2_doc819",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 2
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "یہ مکمل طور پر نیا آزمائشی جملہ آسلوب کے اصل متن والے حصے کو پرکھنے کے لیے بنایا گیا ہے۔",
+      "normalized_sentence": "یہ مکمل طور پر نیا آزمائشی جملہ آسلوب کے اصل متن والے حصے کو پرکھنے کے لیے بنایا گیا ہے",
+      "sentence_hash": "42c85edd717f2a4083fcc62e544c83f9a563b74e4897ca093725b1f42d8f8950",
+      "word_count": 20,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.859136,
+      "similarity_percentage": 85.91,
+      "matched_text": "چنانچہ اصل مدعے کو چھپانے کے لیے جو سوالیہ جلیبی بنائی گئی وہ کچھ یوں تھی۔",
+      "sources": [
+        {
+          "url": "http://iblagh.com/335637",
+          "source": "mC4",
+          "timestamp": "2021/06/24 12:13:54",
+          "document_id": "semantic_file0_rg0_doc317",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "اس فرضی مثال میں سبز صندوق ایک خاموش کمرے کے وسط میں رکھا گیا ہے اور اس کا کوئی حقیقی ماخذ نہیں ہے۔",
+      "normalized_sentence": "اس فرضی مثال میں سبز صندوق ایک خاموش کمرے کے وسط میں رکھا گیا ہے اور اس کا کوئی حقیقی ماخذ نہیں ہے",
+      "sentence_hash": "345383e574499558f6e651ab9fe42676a6deb6f00cb6992e1bdacc8be52b1f0d",
+      "word_count": 23,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.876301,
+      "similarity_percentage": 87.63,
+      "matched_text": "اس الماری کی خاص بات یہ ہے کہ اسے کمرے کے ایک کونے میں اس طریقے سے رکھا گیا ہے کہ کمرے کی وضع بالکل بھی متاثر نہیں ہو رہی اور ساتھ ہی کمرے کی کشادگی اور وسعت پر کوئی سمجھوتا نہیں ہو رہا۔",
+      "sources": [
+        {
+          "url": "https://www.homify.pk/ideabooks/3887805/%d8%ac%d8%af%db%8c%d8%af-%d8%ae%d9%88%d8%a7%d8%a8%da%af%d8%a7%db%81-%d9%85%db%8c%da%ba-%d8%a7%d8%b3%d8%aa%d8%b9%d9%85%d8%a7%d9%84-%db%81%d9%88%d9%86%db%92-%d9%88%d8%a7%d9%84%db%8c-%d8%a7%d9%84%d9%85%d8%a7%d8%b1%db%8c%d9%88%da%ba-%da%a9%db%92-%db%b6-%d8%a7%d9%93%d8%a6%db%8c%da%88%db%8c%d8%a7%d8%b2?utm_medium=deep_link_banner&utm_source=homify_website",
+          "source": "mC4",
+          "timestamp": "2021/09/26 21:20:53",
+          "document_id": "semantic_file0_rg4_doc204",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 4
+        }
+      ]
+    }
+  ],
+  "original": [],
+  "results": [
+    {
+      "page_number": 1,
+      "uploaded_sentence": "Asloob Combined Plagiarism Web Test لاش کی شناخت یاسمین کے نام سے ہوئی ہے۔",
+      "normalized_sentence": "Asloob Combined Plagiarism Web Test لاش کی شناخت یاسمین کے نام سے ہوئی ہے",
+      "sentence_hash": "b4b337329fceb70925196a19339739b2139c3533b39a90ece1049b15ab4130ee",
+      "word_count": 14,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.922113,
+      "similarity_percentage": 92.21,
+      "matched_text": "لاش کی شناخت یاسمین کے نام سے ہوئی ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "semantic_file0_rg0_doc79",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے۔",
+      "normalized_sentence": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے",
+      "sentence_hash": "125071323a1059edf6522e51e43cd3b480d88ec51ab9d2b8cdbb27c953416a41",
+      "word_count": 22,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "ur_part_00000_rg00000_doc00079",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "آم مختلف قسم کے انزائم پر مشتمل ہوتا ہے۔",
+      "normalized_sentence": "آم مختلف قسم کے انزائم پر مشتمل ہوتا ہے",
+      "sentence_hash": "1998d120a5ecb94b628fbf3b7cc6668dcdecc0e067a06398c0a43c0d1b7ea302",
+      "word_count": 9,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.932639,
+      "similarity_percentage": 93.26,
+      "matched_text": "(1) آم مختلف قسم کے اینزائم پر مشتمل ہوتا ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی۔",
+      "normalized_sentence": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی",
+      "sentence_hash": "02bc4d8036efd656fd61261088194a44080dc233b7982004365fe38c2c689326",
+      "word_count": 12,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا۔",
+      "normalized_sentence": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا",
+      "sentence_hash": "aedbb909074781e8b0428ee6ae3553c106f4281dc0cba1698fcfeda69e72537e",
+      "word_count": 21,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی۔",
+      "normalized_sentence": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی",
+      "sentence_hash": "2b27978588a84f3209dcac1ebaa515ae4a3822e5633536c60d1c9bc7286ca5d3",
+      "word_count": 9,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا۔",
+      "normalized_sentence": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا",
+      "sentence_hash": "dbfdd5dc86e2b4cc501320899cf27221fab3eadc5767febd161a9d143d245aa7",
+      "word_count": 17,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "کوئی اسے خط کیوں لکھتا، سب اسے بھول چکے تھے۔",
+      "normalized_sentence": "کوئی اسے خط کیوں لکھتا سب اسے بھول چکے تھے",
+      "sentence_hash": "93446b6caf1a57639fe92797a1cacf435e12e581e00125f128f17895365e2114",
+      "word_count": 10,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "کوئی اسے خط کیوں لکھتا، سب اسے بھول چکے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے۔",
+      "normalized_sentence": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے",
+      "sentence_hash": "510663aaf5ad8a1d7e2965a9b4dcafd01f90582f49f832be0bad51e84da69992",
+      "word_count": 15,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "ur_part_00000_rg00000_doc00080",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے۔",
+      "normalized_sentence": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے",
+      "sentence_hash": "d98c1c02375f0c3ec112e9532b99073d7471cd896a0ef3a9f828768ace1b47ef",
+      "word_count": 15,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "ur_part_00000_rg00000_doc00092",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اس کے علاوہ یہ منہ کی مختلف بیماریوں کے لئے بھی نہایت فائدہ مند ہے۔",
+      "normalized_sentence": "اس کے علاوہ یہ منہ کی مختلف بیماریوں کے لئے بھی نہایت فائدہ مند ہے",
+      "sentence_hash": "38856593b9d5709190b2a3b85103520dad8a1e5e7dbd84d29122e25edef024ea",
+      "word_count": 15,
+      "classification": "exact",
+      "is_exact_match": true,
+      "is_semantic_match": false,
+      "similarity_score": 1.0,
+      "similarity_percentage": 100.0,
+      "matched_text": "اس کے علاوہ یہ منہ کی مختلف بیماریوں کے لئے بھی نہایت فائدہ مند ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "ur_part_00000_rg00000_doc00092",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "گرمیاں آ چکی ہیں اور بازار میں آم بھی دستیاب ہیں۔",
+      "normalized_sentence": "گرمیاں آ چکی ہیں اور بازار میں آم بھی دستیاب ہیں",
+      "sentence_hash": "9ea9febc11e42d1a3e4f488bc510a447946393801f027601181ae4afbf75f744",
+      "word_count": 11,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.933148,
+      "similarity_percentage": 93.31,
+      "matched_text": "آم کیوں کھائے جائیں گرمیاں آ چکی ہیں اور بازار میں آم بھی دستیاب ہیں۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "مقتولہ کی شناخت یاسمین کے طور پر کی گئی۔",
+      "normalized_sentence": "مقتولہ کی شناخت یاسمین کے طور پر کی گئی",
+      "sentence_hash": "77467b1da31dc67c11c3104ef8a672287425b867d5ab5f58586d57e0a7d46e4f",
+      "word_count": 9,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.924789,
+      "similarity_percentage": 92.48,
+      "matched_text": "لاش کی شناخت یاسمین کے نام سے ہوئی ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "semantic_file0_rg0_doc79",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "تحقیقات سے ظاہر ہوتا ہے کہ گلا دبانا موت کی وجہ ہو سکتا ہے جبکہ پیٹ پر چھری کا زخم بھی پایا گیا۔",
+      "normalized_sentence": "تحقیقات سے ظاہر ہوتا ہے کہ گلا دبانا موت کی وجہ ہو سکتا ہے جبکہ پیٹ پر چھری کا زخم بھی پایا گیا",
+      "sentence_hash": "db4feb6dedb9ffda903d0b157678a33ab9179b5eb5e13ae7d4eeae9b088079a3",
+      "word_count": 23,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.891596,
+      "similarity_percentage": 89.16,
+      "matched_text": "عام طور پر یہ موت گلا دبانے سے لگتی ہے لیکن مقتولہ کے پیٹ میں چھری لگنے کا زخم بھی موجود ہے۔",
+      "sources": [
+        {
+          "url": "https://urdubulletin.com.pk/maid-got-murdered/pakistan/",
+          "source": "mC4",
+          "timestamp": "2022/05/19 09:50:08",
+          "document_id": "semantic_file0_rg0_doc79",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "آم میں کئی اقسام کے قدرتی انزائم پائے جاتے ہیں۔",
+      "normalized_sentence": "آم میں کئی اقسام کے قدرتی انزائم پائے جاتے ہیں",
+      "sentence_hash": "63ebbc6d1d30a0396f628882f1e08e92d039cfd1c5fd67d3c8a434c07b441499",
+      "word_count": 10,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.891827,
+      "similarity_percentage": 89.18,
+      "matched_text": "(1) آم مختلف قسم کے اینزائم پر مشتمل ہوتا ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "بچپن ہی میں اس کے ماں باپ الگ ہو گئے تھے۔",
+      "normalized_sentence": "بچپن ہی میں اس کے ماں باپ الگ ہو گئے تھے",
+      "sentence_hash": "ae4542b6d56d88c3416c14961fe019123bfe5f4cda33c4ef7831536042b04dc0",
+      "word_count": 11,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.91104,
+      "similarity_percentage": 91.1,
+      "matched_text": "وہ بہت چھوٹا تھا کہ اس کے والدین میں علیحدگی ہو گئی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اس کی بیوی ریسٹورنٹ میں شام کی شفٹ کرتی تھی اور وہ بھی وہاں کام کے لیے جاتا تھا۔",
+      "normalized_sentence": "اس کی بیوی ریسٹورنٹ میں شام کی شفٹ کرتی تھی اور وہ بھی وہاں کام کے لیے جاتا تھا",
+      "sentence_hash": "80ea737abf0b0beee79995e788388f42c9fcaf49bc0c6f61ea3ba4dfadc51fd4",
+      "word_count": 19,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.928549,
+      "similarity_percentage": 92.85,
+      "matched_text": "اس کی بیوی ٹیبی ایک ریسٹورنٹ پر جاب کرتی تھی جہاں شام کی شفٹ میں وہ بھی کام کرنے جاتا تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اسٹیفن کی والدہ اکثر بیمار رہتی تھیں۔",
+      "normalized_sentence": "اسٹیفن کی والدہ اکثر بیمار رہتی تھیں",
+      "sentence_hash": "f7d05ca5924cebc119844b6e921dca1f4c78de0058f9ac5481654e63b6e4b167",
+      "word_count": 7,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.927397,
+      "similarity_percentage": 92.74,
+      "matched_text": "اسٹیفن کی ماں کچھ کچھ بیمار رہنے لگی تھی۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "گھر واپس آنے پر انہیں ڈاک سے آیا ہوا ایک لفافہ ملا جو ان کا انتظار کر رہا تھا۔",
+      "normalized_sentence": "گھر واپس آنے پر انہیں ڈاک سے آیا ہوا ایک لفافہ ملا جو ان کا انتظار کر رہا تھا",
+      "sentence_hash": "a19737f4ba2cb5198fe7a209a48de92d01d8268534d6917aa6b5447a161cfaca",
+      "word_count": 19,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.95343,
+      "similarity_percentage": 95.34,
+      "matched_text": "وہ واپس گھر پہنچے تو ڈاک کے ذریعے موصول ہونے والا ایک لفافہ ان کا منتظر تھا۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "اسے حیرت تھی کہ اسے خط کس نے بھیجا کیونکہ سب لوگ اسے بھول چکے تھے۔",
+      "normalized_sentence": "اسے حیرت تھی کہ اسے خط کس نے بھیجا کیونکہ سب لوگ اسے بھول چکے تھے",
+      "sentence_hash": "88c53563521d656db2fb3fc595193ba6f586900653a57b60b896eb23b0f1351a",
+      "word_count": 16,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.921519,
+      "similarity_percentage": 92.15,
+      "matched_text": "کوئی اسے خط کیوں لکھتا، سب اسے بھول چکے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "بل ادا نہ کر سکنے کی وجہ سے ان کے گھر ٹیلی فون موجود نہیں تھا۔",
+      "normalized_sentence": "بل ادا نہ کر سکنے کی وجہ سے ان کے گھر ٹیلی فون موجود نہیں تھا",
+      "sentence_hash": "fe0773eb932c00c1e95041d0fb2e12fb48053f41b595bad4c1c03c4a77dfe007",
+      "word_count": 16,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.959421,
+      "similarity_percentage": 95.94,
+      "matched_text": "ان کے گھر میں فون نہیں تھا کیونکہ وہ بل ادا نہیں کر سکتے تھے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/689621-muhammad-bilal-ghauri-column-15-10-2019",
+          "source": "mC4",
+          "timestamp": "2020/08/05 13:21:31",
+          "document_id": "semantic_file0_rg0_doc80",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "یہ بوٹی نزلہ زکام کے علاج میں بھی بہت فائدہ مند سمجھی جاتی ہے۔",
+      "normalized_sentence": "یہ بوٹی نزلہ زکام کے علاج میں بھی بہت فائدہ مند سمجھی جاتی ہے",
+      "sentence_hash": "0c47108d687fcb788a08ef0bb5c7587cc2fc6eaa628cf796cad2896b4328160f",
+      "word_count": 14,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.925465,
+      "similarity_percentage": 92.55,
+      "matched_text": "یہ جڑی بوٹی نزلہ اور زکام کی صورت میں بھی نہایت مفید سمجھی جاتی ہے۔",
+      "sources": [
+        {
+          "url": "http://charsadda.net/index.php/component/k2/itemlist/tag/blog",
+          "source": "mC4",
+          "timestamp": "2018/06/23 10:26:30",
+          "document_id": "semantic_file0_rg0_doc92",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "آسلوب کی اس آزمائشی فائل میں جامنی رنگ کے فرضی نشان صرف نظام کی جانچ کے مقصد سے شامل کیے گئے ہیں۔",
+      "normalized_sentence": "آسلوب کی اس آزمائشی فائل میں جامنی رنگ کے فرضی نشان صرف نظام کی جانچ کے مقصد سے شامل کیے گئے ہیں",
+      "sentence_hash": "d55906bf1122eba5c824f95ad469bbdaefcd72498a944d438b711dfa1a4f4f4d",
+      "word_count": 22,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.850593,
+      "similarity_percentage": 85.06,
+      "matched_text": "تجویز کرتا ہوں غلطی کی جانچ پڑتال ایکسل میں موجود ، فی الحال صرف ورژن کے لئے دستیاب ہے میز درخواست.",
+      "sources": [
+        {
+          "url": "https://kannadamedia.xyz/category-16/page-448817.html",
+          "source": "mC4",
+          "timestamp": "2022/05/28 10:44:38",
+          "document_id": "semantic_file0_rg0_doc578",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "اس تجربے میں نیلے دائرے کی ایک خیالی مثال کسی حقیقی خبر یا مضمون سے متعلق نہیں ہے۔",
+      "normalized_sentence": "اس تجربے میں نیلے دائرے کی ایک خیالی مثال کسی حقیقی خبر یا مضمون سے متعلق نہیں ہے",
+      "sentence_hash": "8cdab3011bda271fbd135858643c667dfbf4d23aac33f6bfe43363b036a755ab",
+      "word_count": 18,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.863393,
+      "similarity_percentage": 86.34,
+      "matched_text": "ایسٹ انڈیا کمپنی کے متعلق کچھ ایسے حقائق معلوم ہوتے ہیں جن کا تاریخ میں کوئی مثال نہیں ملتا.",
+      "sources": [
+        {
+          "url": "https://www.humsub.com.pk/396318/asghar-soomro-2/",
+          "source": "mC4",
+          "timestamp": "2021/06/21 14:10:24",
+          "document_id": "semantic_file0_rg2_doc360",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 2
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "آسلوب کی جانچ فائل میں ایک خیالی روبوٹ دروازے کے پاس خاموشی سے کھڑا ہے۔",
+      "normalized_sentence": "آسلوب کی جانچ فائل میں ایک خیالی روبوٹ دروازے کے پاس خاموشی سے کھڑا ہے",
+      "sentence_hash": "b31be78be380dbb0453765f12907c14da22914f6e012bbc46a9d21fe89429c63",
+      "word_count": 15,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.865708,
+      "similarity_percentage": 86.57,
+      "matched_text": "حمود الرحمٰن کمیشن رپورٹ نہ جانے کس سرد خانے میں پڑی گل سڑ رہی ہے۔",
+      "sources": [
+        {
+          "url": "https://jang.com.pk/news/387762-jamhoriyat-ki-bay-basi",
+          "source": "mC4",
+          "timestamp": "2018/06/22 07:34:34",
+          "document_id": "semantic_file0_rg4_doc25",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 4
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "یہ جملہ خاص طور پر اس لیے لکھا گیا ہے تاکہ نظام اسے ماخذ کے بغیر نیا متن سمجھے۔",
+      "normalized_sentence": "یہ جملہ خاص طور پر اس لیے لکھا گیا ہے تاکہ نظام اسے ماخذ کے بغیر نیا متن سمجھے",
+      "sentence_hash": "b6626ff5565332d5c031ff8cfb18d7677be487df00d1560bd16c5983e6ec78a3",
+      "word_count": 19,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.882839,
+      "similarity_percentage": 88.28,
+      "matched_text": "ان کے کالم میں یہ جملہ کسی اور پس منظر کے ساتھ کشور ناہید کے لیے لکھا گیا تھا۔",
+      "sources": [
+        {
+          "url": "http://lib.bazmeurdu.net/%D8%B9%DA%A9%D8%A7%D8%B3-%D8%A7%D9%86%D9%B9%D8%B1-%D9%86%DB%8C%D8%B4%D9%86%D9%84-%D8%B4%D9%85%D8%A7%D8%B1%DB%81-%DB%B2%DB%B1%DB%94%DB%94%DB%94-%D9%85%D8%AF%DB%8C%D8%B1%D8%A7%D9%86-%D8%A7%D8%B1%D8%B4/?wpfpaction=add&postid=8542",
+          "source": "mC4",
+          "timestamp": "2019/12/13 07:49:45",
+          "document_id": "semantic_file0_rg2_doc305",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 2
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "تجرباتی کاغذ کے آخری حصے میں تین فرضی ستاروں کا ذکر صرف سافٹ ویئر جانچ کے لیے کیا گیا ہے۔",
+      "normalized_sentence": "تجرباتی کاغذ کے آخری حصے میں تین فرضی ستاروں کا ذکر صرف سافٹ ویئر جانچ کے لیے کیا گیا ہے",
+      "sentence_hash": "df045bf1853a7cabbc64d5359264c428968830c0d4a7b91aa0c2a4cb79cb5665",
+      "word_count": 20,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.854094,
+      "similarity_percentage": 85.41,
+      "matched_text": "ميچ جيتنے کیلئے کيرلا کی ٹيم کو صرف 3 رنز کا ہدف درکار تھا۔",
+      "sources": [
+        {
+          "url": "https://nation92.com/latest-news/2740/",
+          "source": "mC4",
+          "timestamp": "2020/01/22 19:59:59",
+          "document_id": "semantic_file0_rg0_doc927",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "اس مصنوعی عبارت میں نارنجی کشتی اور چاندی کے درخت کا تعلق کسی حقیقی واقعے سے نہیں ہے۔",
+      "normalized_sentence": "اس مصنوعی عبارت میں نارنجی کشتی اور چاندی کے درخت کا تعلق کسی حقیقی واقعے سے نہیں ہے",
+      "sentence_hash": "e8a01b0a3e30919897dddc6d666ae6f2bd917063ba3eaeaec97b402396c43b73",
+      "word_count": 18,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.881122,
+      "similarity_percentage": 88.11,
+      "matched_text": "چاندنی بصری اثرات کے لئے خالصتا ہے اور یہ مرجان کی ترقی کے لئے کوئی مقصد نہیں ہے.",
+      "sources": [
+        {
+          "url": "https://ur.orphek.com/night-view-coral-fluorescent/",
+          "source": "mC4",
+          "timestamp": "2020/05/26 16:51:12",
+          "document_id": "semantic_file0_rg2_doc819",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 2
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "یہ مکمل طور پر نیا آزمائشی جملہ آسلوب کے اصل متن والے حصے کو پرکھنے کے لیے بنایا گیا ہے۔",
+      "normalized_sentence": "یہ مکمل طور پر نیا آزمائشی جملہ آسلوب کے اصل متن والے حصے کو پرکھنے کے لیے بنایا گیا ہے",
+      "sentence_hash": "42c85edd717f2a4083fcc62e544c83f9a563b74e4897ca093725b1f42d8f8950",
+      "word_count": 20,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.859136,
+      "similarity_percentage": 85.91,
+      "matched_text": "چنانچہ اصل مدعے کو چھپانے کے لیے جو سوالیہ جلیبی بنائی گئی وہ کچھ یوں تھی۔",
+      "sources": [
+        {
+          "url": "http://iblagh.com/335637",
+          "source": "mC4",
+          "timestamp": "2021/06/24 12:13:54",
+          "document_id": "semantic_file0_rg0_doc317",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 0
+        }
+      ]
+    },
+    {
+      "page_number": 2,
+      "uploaded_sentence": "اس فرضی مثال میں سبز صندوق ایک خاموش کمرے کے وسط میں رکھا گیا ہے اور اس کا کوئی حقیقی ماخذ نہیں ہے۔",
+      "normalized_sentence": "اس فرضی مثال میں سبز صندوق ایک خاموش کمرے کے وسط میں رکھا گیا ہے اور اس کا کوئی حقیقی ماخذ نہیں ہے",
+      "sentence_hash": "345383e574499558f6e651ab9fe42676a6deb6f00cb6992e1bdacc8be52b1f0d",
+      "word_count": 23,
+      "classification": "semantic",
+      "is_exact_match": false,
+      "is_semantic_match": true,
+      "similarity_score": 0.876301,
+      "similarity_percentage": 87.63,
+      "matched_text": "اس الماری کی خاص بات یہ ہے کہ اسے کمرے کے ایک کونے میں اس طریقے سے رکھا گیا ہے کہ کمرے کی وضع بالکل بھی متاثر نہیں ہو رہی اور ساتھ ہی کمرے کی کشادگی اور وسعت پر کوئی سمجھوتا نہیں ہو رہا۔",
+      "sources": [
+        {
+          "url": "https://www.homify.pk/ideabooks/3887805/%d8%ac%d8%af%db%8c%d8%af-%d8%ae%d9%88%d8%a7%d8%a8%da%af%d8%a7%db%81-%d9%85%db%8c%da%ba-%d8%a7%d8%b3%d8%aa%d8%b9%d9%85%d8%a7%d9%84-%db%81%d9%88%d9%86%db%92-%d9%88%d8%a7%d9%84%db%8c-%d8%a7%d9%84%d9%85%d8%a7%d8%b1%db%8c%d9%88%da%ba-%da%a9%db%92-%db%b6-%d8%a7%d9%93%d8%a6%db%8c%da%88%db%8c%d8%a7%d8%b2?utm_medium=deep_link_banner&utm_source=homify_website",
+          "source": "mC4",
+          "timestamp": "2021/09/26 21:20:53",
+          "document_id": "semantic_file0_rg4_doc204",
+          "parquet_file": "ur_part_00000.parquet",
+          "row_group": 4
+        }
+      ]
+    }
+  ]
+}

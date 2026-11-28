@@ -1,0 +1,84 @@
+{
+  "success": true,
+  "message": "Semantic plagiarism check completed.",
+  "summary": {
+    "total_pages": 1,
+    "total_checked_sentences": 2,
+    "semantic_matched_sentences": 2,
+    "unmatched_sentences": 0,
+    "total_words": 39,
+    "semantic_matched_words": 39,
+    "unmatched_words": 0,
+    "semantic_plagiarism_percentage": 100.0,
+    "sentence_match_percentage": 100.0,
+    "semantic_threshold": 0.83,
+    "semantic_threshold_percentage": 83.0,
+    "semantic_database_vectors": 100000,
+    "semantic_search_time_seconds": 0.6113
+  },
+  "matches": [
+    {
+      "page_number": 1,
+      "uploaded_sentence": "Asloob Phase 5 - Case B: Full Plagiarism مہنگائی، بیروزگاری اور غربت کی شرح بے قابو ہو چکی ہے اس پر قابو پائیں گے۔",
+      "normalized_sentence": "Asloob Phase 5 Case B Full Plagiarism مہنگائی بیروزگاری اور غربت کی شرح بے قابو ہو چکی ہے اس پر قابو پائیں گے",
+      "sentence_hash": "78f633871c36db4a38ceb7c92e569952a2c830f154fb3f75658a748df7731e95",
+      "word_count": 23,
+      "is_semantic_match": true,
+      "similarity_score": 0.890322,
+      "similarity_percentage": 89.03,
+      "matched_text": "مہنگائی، بیروزگاری اور غربت کی شرح بے قابو ہو چکی ہے اس پر قابو پائیں گے۔",
+      "source_url": "https://www.nawaiwaqt.com.pk/03-May-2014/300159",
+      "source_dataset": "mC4",
+      "timestamp": "2018/12/16 07:46:59",
+      "semantic_index": 1845
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "جو صحیح معنوں میں ملک کے عوام کی زندگیوں میں آسانی پیدا کرنے کا موجب ہو۔",
+      "normalized_sentence": "جو صحیح معنوں میں ملک کے عوام کی زندگیوں میں آسانی پیدا کرنے کا موجب ہو",
+      "sentence_hash": "d0d0660c079d46818bfd4503b228c63ee06fc3379d0946232f2b1c13279bc87b",
+      "word_count": 16,
+      "is_semantic_match": true,
+      "similarity_score": 0.971781,
+      "similarity_percentage": 97.18,
+      "matched_text": "جو صحیح معنوں میں ملک کے عوام کی زندگیوں میں آسانی پیدا کرنے کا موجب ہو۔",
+      "source_url": "https://www.nawaiwaqt.com.pk/03-May-2014/300159",
+      "source_dataset": "mC4",
+      "timestamp": "2018/12/16 07:46:59",
+      "semantic_index": 1871
+    }
+  ],
+  "unmatched": [],
+  "results": [
+    {
+      "page_number": 1,
+      "uploaded_sentence": "Asloob Phase 5 - Case B: Full Plagiarism مہنگائی، بیروزگاری اور غربت کی شرح بے قابو ہو چکی ہے اس پر قابو پائیں گے۔",
+      "normalized_sentence": "Asloob Phase 5 Case B Full Plagiarism مہنگائی بیروزگاری اور غربت کی شرح بے قابو ہو چکی ہے اس پر قابو پائیں گے",
+      "sentence_hash": "78f633871c36db4a38ceb7c92e569952a2c830f154fb3f75658a748df7731e95",
+      "word_count": 23,
+      "is_semantic_match": true,
+      "similarity_score": 0.890322,
+      "similarity_percentage": 89.03,
+      "matched_text": "مہنگائی، بیروزگاری اور غربت کی شرح بے قابو ہو چکی ہے اس پر قابو پائیں گے۔",
+      "source_url": "https://www.nawaiwaqt.com.pk/03-May-2014/300159",
+      "source_dataset": "mC4",
+      "timestamp": "2018/12/16 07:46:59",
+      "semantic_index": 1845
+    },
+    {
+      "page_number": 1,
+      "uploaded_sentence": "جو صحیح معنوں میں ملک کے عوام کی زندگیوں میں آسانی پیدا کرنے کا موجب ہو۔",
+      "normalized_sentence": "جو صحیح معنوں میں ملک کے عوام کی زندگیوں میں آسانی پیدا کرنے کا موجب ہو",
+      "sentence_hash": "d0d0660c079d46818bfd4503b228c63ee06fc3379d0946232f2b1c13279bc87b",
+      "word_count": 16,
+      "is_semantic_match": true,
+      "similarity_score": 0.971781,
+      "similarity_percentage": 97.18,
+      "matched_text": "جو صحیح معنوں میں ملک کے عوام کی زندگیوں میں آسانی پیدا کرنے کا موجب ہو۔",
+      "source_url": "https://www.nawaiwaqt.com.pk/03-May-2014/300159",
+      "source_dataset": "mC4",
+      "timestamp": "2018/12/16 07:46:59",
+      "semantic_index": 1871
+    }
+  ]
+}

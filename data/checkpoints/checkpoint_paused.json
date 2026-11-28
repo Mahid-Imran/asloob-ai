@@ -1,0 +1,15 @@
+{
+    "version": 1,
+    "file_index": 1,
+    "next_row_group": 288,
+    "documents_processed": 977318,
+    "empty_documents": 1,
+    "valid_sentences": 23902240,
+    "points_inserted": 23902240,
+    "completed_files": [
+        "ur_part_00000.parquet"
+    ],
+    "last_updated": "2026-10-19T00:22:04",
+    "import_complete": false,
+    "current_file": "ur_part_00001.parquet"
+}

@@ -1,0 +1,781 @@
+import shutil
+import uuid
+
+from pathlib import Path
+
+from fastapi import (
+    FastAPI,
+    File,
+    UploadFile,
+    HTTPException
+)
+
+from fastapi.responses import (
+    HTMLResponse,
+    JSONResponse
+)
+
+from fastapi.middleware.cors import CORSMiddleware
+
+from starlette.concurrency import run_in_threadpool
+
+from src.database import check_qdrant_connection
+
+from src.exact_checker import check_pdf_exact_plagiarism
+
+from src.combined_checker import check_pdf_combined_plagiarism
+
+
+# =========================================================
+# PATHS
+# =========================================================
+
+BASE_DIR = Path(__file__).resolve().parent
+
+UPLOAD_DIR = BASE_DIR / "uploads"
+
+WEB_DIR = BASE_DIR / "web"
+
+COMBINED_HTML_FILE = WEB_DIR / "combined.html"
+
+LEGACY_HTML_FILE = WEB_DIR / "index.html"
+
+
+SEMANTIC_DIR = BASE_DIR / "data" / "semantic"
+
+SEMANTIC_VECTOR_FILE = (
+    SEMANTIC_DIR
+    / "semantic_vectors_100k.npy"
+)
+
+SEMANTIC_METADATA_FILE = (
+    SEMANTIC_DIR
+    / "semantic_sample_100k.jsonl"
+)
+
+SEMANTIC_THRESHOLD_FILE = (
+    SEMANTIC_DIR
+    / "semantic_threshold.json"
+)
+
+
+UPLOAD_DIR.mkdir(
+    parents=True,
+    exist_ok=True
+)
+
+
+# =========================================================
+# SETTINGS
+# =========================================================
+
+UI_VERSION = "5.0-combined-final"
+
+SEMANTIC_VECTOR_COUNT = 100_000
+
+MAX_FILE_SIZE = 25 * 1024 * 1024
+
+
+# =========================================================
+# APP
+# =========================================================
+
+app = FastAPI(
+    title="Asloob",
+    description=(
+        "AI-based Urdu Exact and Semantic "
+        "Plagiarism Detection System"
+    ),
+    version="5.0.0"
+)
+
+
+# =========================================================
+# CORS
+# =========================================================
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "http://127.0.0.1:8000",
+        "http://localhost:8000"
+    ],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"]
+)
+
+
+# =========================================================
+# NO CACHE
+# =========================================================
+
+NO_CACHE_HEADERS = {
+    "Cache-Control":
+        "no-store, no-cache, must-revalidate, max-age=0",
+
+    "Pragma":
+        "no-cache",
+
+    "Expires":
+        "0",
+
+    "X-Asloob-UI-Version":
+        UI_VERSION
+}
+
+
+# =========================================================
+# HTML LOADER
+# =========================================================
+
+def load_html(path: Path):
+
+    if not path.exists():
+
+        raise HTTPException(
+            status_code=500,
+            detail=f"Web page not found: {path}"
+        )
+
+    return path.read_text(
+        encoding="utf-8"
+    )
+
+
+# =========================================================
+# FINAL MAIN PAGE
+# =========================================================
+#
+# IMPORTANT:
+# http://127.0.0.1:8000
+# now ALWAYS loads combined.html
+#
+# =========================================================
+
+@app.get(
+    "/",
+    response_class=HTMLResponse
+)
+def home():
+
+    return HTMLResponse(
+        content=load_html(
+            COMBINED_HTML_FILE
+        ),
+        headers=NO_CACHE_HEADERS
+    )
+
+
+# =========================================================
+# SAME FINAL COMBINED PAGE
+# =========================================================
+
+@app.get(
+    "/combined",
+    response_class=HTMLResponse
+)
+def combined():
+
+    return HTMLResponse(
+        content=load_html(
+            COMBINED_HTML_FILE
+        ),
+        headers=NO_CACHE_HEADERS
+    )
+
+
+# =========================================================
+# OLD MODULE 1 PAGE
+# =========================================================
+#
+# Only for testing old exact-only module:
+#
+# http://127.0.0.1:8000/legacy-exact
+#
+# =========================================================
+
+@app.get(
+    "/legacy-exact",
+    response_class=HTMLResponse
+)
+def legacy_exact():
+
+    return HTMLResponse(
+        content=load_html(
+            LEGACY_HTML_FILE
+        ),
+        headers=NO_CACHE_HEADERS
+    )
+
+
+# =========================================================
+# UI VERSION
+# =========================================================
+
+@app.get("/api/ui-version")
+def ui_version():
+
+    return JSONResponse(
+        content={
+            "ui_version":
+                UI_VERSION,
+
+            "mode":
+                "exact_plus_semantic",
+
+            "main_page":
+                "/",
+
+            "combined_endpoint":
+                "/api/check-plagiarism"
+        },
+        headers=NO_CACHE_HEADERS
+    )
+
+
+# =========================================================
+# HEALTH CHECK
+# =========================================================
+
+@app.get("/api/health")
+def health():
+
+    try:
+
+        qdrant = (
+            check_qdrant_connection()
+        )
+
+    except Exception as error:
+
+        qdrant = {
+            "ok": False,
+            "points": 0,
+            "message": str(error)
+        }
+
+
+    semantic_vectors_ready = (
+        SEMANTIC_VECTOR_FILE.exists()
+    )
+
+    semantic_metadata_ready = (
+        SEMANTIC_METADATA_FILE.exists()
+    )
+
+    semantic_threshold_ready = (
+        SEMANTIC_THRESHOLD_FILE.exists()
+    )
+
+
+    semantic_ready = (
+        semantic_vectors_ready
+        and
+        semantic_metadata_ready
+        and
+        semantic_threshold_ready
+    )
+
+
+    exact_ready = qdrant.get(
+        "ok",
+        False
+    )
+
+
+    overall_ready = (
+        exact_ready
+        and
+        semantic_ready
+    )
+
+
+    response = {
+        "ok":
+            overall_ready,
+
+        "mode":
+            "exact_plus_semantic",
+
+        "ui_version":
+            UI_VERSION,
+
+        "exact_database": {
+            "ok":
+                exact_ready,
+
+            "collection":
+                qdrant.get(
+                    "collection"
+                ),
+
+            "points":
+                qdrant.get(
+                    "points",
+                    0
+                ),
+
+            "message":
+                qdrant.get(
+                    "message"
+                )
+        },
+
+        "semantic_database": {
+            "ok":
+                semantic_ready,
+
+            "vectors_ready":
+                semantic_vectors_ready,
+
+            "metadata_ready":
+                semantic_metadata_ready,
+
+            "threshold_ready":
+                semantic_threshold_ready,
+
+            "vector_count":
+                (
+                    SEMANTIC_VECTOR_COUNT
+                    if semantic_vectors_ready
+                    else 0
+                )
+        }
+    }
+
+
+    return JSONResponse(
+        content=response,
+        status_code=(
+            200
+            if overall_ready
+            else 503
+        ),
+        headers=NO_CACHE_HEADERS
+    )
+
+
+# =========================================================
+# VALIDATE PDF
+# =========================================================
+
+def validate_pdf_file(
+    file: UploadFile
+):
+
+    if not file.filename:
+
+        raise HTTPException(
+            status_code=400,
+            detail="No PDF was selected."
+        )
+
+
+    if not file.filename.lower().endswith(
+        ".pdf"
+    ):
+
+        raise HTTPException(
+            status_code=400,
+            detail="Only PDF files are allowed."
+        )
+
+
+# =========================================================
+# SAVE PDF
+# =========================================================
+
+def save_uploaded_pdf(
+    file: UploadFile
+):
+
+    file_name = (
+        f"{uuid.uuid4().hex}.pdf"
+    )
+
+    upload_path = (
+        UPLOAD_DIR
+        /
+        file_name
+    )
+
+
+    with open(
+        upload_path,
+        "wb"
+    ) as buffer:
+
+        shutil.copyfileobj(
+            file.file,
+            buffer
+        )
+
+
+    if (
+        upload_path.stat().st_size
+        >
+        MAX_FILE_SIZE
+    ):
+
+        try:
+            upload_path.unlink()
+
+        except Exception:
+            pass
+
+
+        raise HTTPException(
+            status_code=400,
+            detail=(
+                "PDF is too large. "
+                "Maximum size is 25 MB."
+            )
+        )
+
+
+    return upload_path
+
+
+# =========================================================
+# DELETE TEMP FILE
+# =========================================================
+
+def delete_uploaded_pdf(
+    upload_path
+):
+
+    try:
+
+        if (
+            upload_path
+            and
+            upload_path.exists()
+        ):
+
+            upload_path.unlink()
+
+    except Exception:
+        pass
+
+
+# =========================================================
+# REQUIRE QDRANT
+# =========================================================
+
+def require_exact_database():
+
+    result = (
+        check_qdrant_connection()
+    )
+
+
+    if not result.get(
+        "ok",
+        False
+    ):
+
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Exact plagiarism database "
+                "is not ready. "
+                +
+                str(
+                    result.get(
+                        "message",
+                        ""
+                    )
+                )
+            )
+        )
+
+
+    return result
+
+
+# =========================================================
+# REQUIRE SEMANTIC FILES
+# =========================================================
+
+def require_semantic_database():
+
+    missing = []
+
+
+    if not SEMANTIC_VECTOR_FILE.exists():
+
+        missing.append(
+            "semantic_vectors_100k.npy"
+        )
+
+
+    if not SEMANTIC_METADATA_FILE.exists():
+
+        missing.append(
+            "semantic_sample_100k.jsonl"
+        )
+
+
+    if not SEMANTIC_THRESHOLD_FILE.exists():
+
+        missing.append(
+            "semantic_threshold.json"
+        )
+
+
+    if missing:
+
+        raise HTTPException(
+            status_code=503,
+            detail=(
+                "Semantic system is missing: "
+                +
+                ", ".join(missing)
+            )
+        )
+
+
+# =========================================================
+# EXACT-ONLY API
+# =========================================================
+#
+# Kept only for old Module 1 testing.
+#
+# combined.html NEVER calls this.
+#
+# =========================================================
+
+@app.post("/api/check-exact")
+async def check_exact(
+    file: UploadFile = File(...)
+):
+
+    validate_pdf_file(file)
+
+    qdrant = (
+        require_exact_database()
+    )
+
+    upload_path = None
+
+
+    try:
+
+        upload_path = (
+            save_uploaded_pdf(file)
+        )
+
+
+        report = await run_in_threadpool(
+            check_pdf_exact_plagiarism,
+            str(upload_path)
+        )
+
+
+        report["file_name"] = (
+            file.filename
+        )
+
+        report["database_points"] = (
+            qdrant.get(
+                "points",
+                0
+            )
+        )
+
+        report["mode"] = (
+            "exact_only"
+        )
+
+
+        return JSONResponse(
+            content=report,
+            headers=NO_CACHE_HEADERS
+        )
+
+
+    except HTTPException:
+        raise
+
+
+    except Exception as error:
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Exact checker error: "
+                +
+                str(error)
+            )
+        )
+
+
+    finally:
+
+        delete_uploaded_pdf(
+            upload_path
+        )
+
+
+# =========================================================
+# FINAL COMBINED API
+# =========================================================
+
+@app.post("/api/check-plagiarism")
+async def check_plagiarism(
+    file: UploadFile = File(...)
+):
+
+    validate_pdf_file(file)
+
+
+    # Exact DB
+    qdrant = (
+        require_exact_database()
+    )
+
+
+    # Semantic DB
+    require_semantic_database()
+
+
+    upload_path = None
+
+
+    try:
+
+        upload_path = (
+            save_uploaded_pdf(file)
+        )
+
+
+        print()
+        print("=" * 70)
+        print(
+            "WEB: EXACT + SEMANTIC CHECK"
+        )
+        print(
+            "FILE:",
+            file.filename
+        )
+        print("=" * 70)
+
+
+        report = await run_in_threadpool(
+            check_pdf_combined_plagiarism,
+            str(upload_path)
+        )
+
+
+        report["file_name"] = (
+            file.filename
+        )
+
+        report["mode"] = (
+            "exact_plus_semantic"
+        )
+
+        report["api_endpoint"] = (
+            "/api/check-plagiarism"
+        )
+
+        report["ui_version"] = (
+            UI_VERSION
+        )
+
+        report[
+            "exact_database_points"
+        ] = qdrant.get(
+            "points",
+            0
+        )
+
+        report[
+            "semantic_database_vectors"
+        ] = SEMANTIC_VECTOR_COUNT
+
+
+        summary = report.get(
+            "summary",
+            {}
+        )
+
+
+        print()
+        print("=" * 70)
+        print("FINAL COMBINED RESULT")
+        print("=" * 70)
+
+        print(
+            "Exact:",
+            summary.get(
+                "exact_plagiarism_percentage",
+                0
+            ),
+            "%"
+        )
+
+        print(
+            "Semantic:",
+            summary.get(
+                "semantic_plagiarism_percentage",
+                0
+            ),
+            "%"
+        )
+
+        print(
+            "Overall:",
+            summary.get(
+                "overall_plagiarism_percentage",
+                0
+            ),
+            "%"
+        )
+
+        print(
+            "Original:",
+            summary.get(
+                "original_percentage",
+                0
+            ),
+            "%"
+        )
+
+        print("=" * 70)
+
+
+        return JSONResponse(
+            content=report,
+            headers=NO_CACHE_HEADERS
+        )
+
+
+    except HTTPException:
+        raise
+
+
+    except Exception as error:
+
+        print(
+            "COMBINED ERROR:",
+            str(error)
+        )
+
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Exact + Semantic checker error: "
+                +
+                str(error)
+            )
+        )
+
+
+    finally:
+
+        delete_uploaded_pdf(
+            upload_path
+        )

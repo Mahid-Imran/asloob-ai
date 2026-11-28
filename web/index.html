@@ -1,0 +1,2057 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Asloob - Urdu Plagiarism Detection
+    </title>
+
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+
+        body {
+            margin: 0;
+            background: #f6f8f7;
+            color: #1d2939;
+            font-family: Arial, sans-serif;
+        }
+
+
+        .topbar {
+            height: 72px;
+            background: white;
+            border-bottom: 1px solid #e4e7ec;
+
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+
+            padding: 0 6%;
+        }
+
+
+        .brand {
+            font-size: 27px;
+            font-weight: 800;
+            color: #173f37;
+        }
+
+
+        .brand span {
+            color: #5d8d80;
+        }
+
+
+        .status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+
+            color: #667085;
+            font-size: 14px;
+        }
+
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #f04438;
+        }
+
+
+        .dot.online {
+            background: #12b76a;
+        }
+
+
+        .container {
+            max-width: 1200px;
+            margin: 42px auto;
+            padding: 0 22px;
+        }
+
+
+        .hero {
+            text-align: center;
+            margin-bottom: 34px;
+        }
+
+
+        .hero h1 {
+            font-size: 40px;
+            margin-bottom: 10px;
+            color: #101828;
+        }
+
+
+        .hero p {
+            color: #667085;
+            line-height: 1.6;
+            max-width: 720px;
+            margin: auto;
+        }
+
+
+        .card {
+            background: white;
+            border: 1px solid #e4e7ec;
+            border-radius: 18px;
+
+            padding: 26px;
+
+            box-shadow:
+                0 8px 30px
+                rgba(16, 24, 40, 0.05);
+        }
+
+
+        .upload-box {
+            border: 2px dashed #a9b8b3;
+            border-radius: 16px;
+
+            padding: 42px 20px;
+
+            text-align: center;
+
+            background: #fafcfc;
+
+            cursor: pointer;
+        }
+
+
+        .upload-box:hover {
+            border-color: #52796f;
+            background: #f4f8f7;
+        }
+
+
+        .upload-icon {
+            font-size: 44px;
+            margin-bottom: 12px;
+        }
+
+
+        .upload-title {
+            font-size: 19px;
+            font-weight: 700;
+        }
+
+
+        .upload-sub {
+            color: #667085;
+            font-size: 14px;
+            margin-top: 7px;
+        }
+
+
+        input[type=file] {
+            display: none;
+        }
+
+
+        .selected-file {
+            text-align: center;
+            margin-top: 16px;
+
+            color: #344054;
+            font-size: 14px;
+        }
+
+
+        .button {
+            width: 100%;
+
+            margin-top: 20px;
+            padding: 15px;
+
+            border: none;
+            border-radius: 11px;
+
+            background: #315f54;
+            color: white;
+
+            font-size: 16px;
+            font-weight: 700;
+
+            cursor: pointer;
+        }
+
+
+        .button:hover {
+            background: #254b42;
+        }
+
+
+        .button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+
+        .loading {
+            display: none;
+
+            text-align: center;
+            margin-top: 24px;
+
+            color: #475467;
+        }
+
+
+        .spinner {
+            width: 34px;
+            height: 34px;
+
+            margin: 0 auto 12px;
+
+            border: 4px solid #e4e7ec;
+            border-top: 4px solid #315f54;
+
+            border-radius: 50%;
+
+            animation: spin 1s linear infinite;
+        }
+
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+
+        .error {
+            display: none;
+
+            background: #fef3f2;
+            color: #b42318;
+
+            border: 1px solid #fecdca;
+            border-radius: 10px;
+
+            padding: 14px;
+            margin-top: 18px;
+        }
+
+
+        #results {
+            display: none;
+            margin-top: 30px;
+        }
+
+
+        .main-score {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+
+        .score-ring {
+            width: 190px;
+            height: 190px;
+
+            border-radius: 50%;
+
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+
+            margin: auto;
+
+            border: 12px solid #315f54;
+
+            background: #f1f7f5;
+        }
+
+
+        .score-number {
+            font-size: 39px;
+            font-weight: 800;
+            color: #173f37;
+        }
+
+
+        .score-label {
+            font-size: 13px;
+            color: #667085;
+            margin-top: 5px;
+        }
+
+
+        .score-grid {
+            display: grid;
+
+            grid-template-columns:
+                repeat(4, 1fr);
+
+            gap: 14px;
+
+            margin-top: 25px;
+        }
+
+
+        .score-card {
+            border: 1px solid #e4e7ec;
+            border-radius: 13px;
+
+            padding: 20px;
+
+            text-align: center;
+        }
+
+
+        .score-card .number {
+            font-size: 27px;
+            font-weight: 800;
+        }
+
+
+        .score-card .label {
+            color: #667085;
+            margin-top: 6px;
+            font-size: 13px;
+        }
+
+
+        .overall {
+            background: #f5f8f7;
+        }
+
+
+        .exact {
+            background: #fff4f2;
+        }
+
+
+        .exact .number {
+            color: #b42318;
+        }
+
+
+        .semantic {
+            background: #fff8eb;
+        }
+
+
+        .semantic .number {
+            color: #b54708;
+        }
+
+
+        .original {
+            background: #ecfdf3;
+        }
+
+
+        .original .number {
+            color: #027a48;
+        }
+
+
+        .stats-grid {
+            display: grid;
+
+            grid-template-columns:
+                repeat(3, 1fr);
+
+            gap: 12px;
+
+            margin-top: 20px;
+        }
+
+
+        .stat {
+            padding: 15px;
+
+            background: #fafafa;
+            border-radius: 10px;
+            border: 1px solid #eaecf0;
+        }
+
+
+        .stat strong {
+            font-size: 21px;
+        }
+
+
+        .stat div {
+            color: #667085;
+            font-size: 12px;
+            margin-top: 4px;
+        }
+
+
+        .section-title {
+            margin: 36px 0 16px;
+
+            font-size: 22px;
+            color: #101828;
+        }
+
+
+        .match-card {
+            background: white;
+
+            border:
+                1px solid #e4e7ec;
+
+            border-radius: 13px;
+
+            padding: 20px;
+
+            margin-bottom: 16px;
+        }
+
+
+        .match-card.exact-match {
+            border-left:
+                5px solid #d92d20;
+        }
+
+
+        .match-card.semantic-match {
+            border-left:
+                5px solid #f79009;
+        }
+
+
+        .match-card.original-match {
+            border-left:
+                5px solid #12b76a;
+        }
+
+
+        .match-header {
+            display: flex;
+
+            justify-content:
+                space-between;
+
+            align-items: center;
+
+            gap: 10px;
+
+            margin-bottom: 13px;
+        }
+
+
+        .badge {
+            display: inline-block;
+
+            border-radius: 20px;
+
+            padding: 5px 10px;
+
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+
+        .badge-exact {
+            background: #fef3f2;
+            color: #b42318;
+        }
+
+
+        .badge-semantic {
+            background: #fffaeb;
+            color: #b54708;
+        }
+
+
+        .badge-original {
+            background: #ecfdf3;
+            color: #027a48;
+        }
+
+
+        .page {
+            color: #667085;
+            font-size: 13px;
+        }
+
+
+        .urdu {
+            direction: rtl;
+            text-align: right;
+
+            font-family:
+                "Noto Naskh Arabic",
+                "Noto Nastaliq Urdu",
+                "Segoe UI",
+                serif;
+
+            line-height: 2.1;
+            font-size: 18px;
+        }
+
+
+        .matched-box {
+            margin-top: 13px;
+
+            padding: 14px;
+
+            border-radius: 9px;
+
+            background: #f9fafb;
+        }
+
+
+        .similarity {
+            display: inline-block;
+
+            margin-top: 10px;
+
+            padding: 6px 10px;
+
+            border-radius: 20px;
+
+            background: #fffaeb;
+            color: #b54708;
+
+            font-weight: 700;
+            font-size: 13px;
+        }
+
+
+        .sources {
+            margin-top: 14px;
+        }
+
+
+        .source {
+            background: #f8faf9;
+
+            border:
+                1px solid #eaecf0;
+
+            border-radius: 8px;
+
+            padding: 11px;
+
+            margin-top: 8px;
+
+            font-size: 13px;
+
+            overflow-wrap: anywhere;
+        }
+
+
+        .source a {
+            color: #315f54;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+
+        .source a:hover {
+            text-decoration: underline;
+        }
+
+
+        details {
+            background: white;
+
+            border:
+                1px solid #e4e7ec;
+
+            border-radius: 12px;
+
+            padding: 16px;
+
+            margin-top: 24px;
+        }
+
+
+        summary {
+            cursor: pointer;
+            font-weight: 700;
+        }
+
+
+        .database-info {
+            color: #667085;
+
+            font-size: 13px;
+
+            margin-top: 20px;
+        }
+
+
+        .download-btn {
+            width: auto;
+            padding: 11px 17px;
+        }
+
+
+        @media (
+            max-width: 850px
+        ) {
+
+            .score-grid {
+                grid-template-columns:
+                    repeat(2, 1fr);
+            }
+
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+
+        @media (
+            max-width: 500px
+        ) {
+
+            .score-grid {
+                grid-template-columns:
+                    1fr;
+            }
+
+
+            .hero h1 {
+                font-size: 30px;
+            }
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<div class="topbar">
+
+    <div class="brand">
+        ASLOOB<span>.</span>
+    </div>
+
+
+    <div class="status">
+
+        <div
+            id="statusDot"
+            class="dot"
+        ></div>
+
+        <span id="statusText">
+            Checking system...
+        </span>
+
+    </div>
+
+</div>
+
+
+<main class="container">
+
+
+    <section class="hero">
+
+        <h1>
+            Urdu Plagiarism Detection
+        </h1>
+
+        <p>
+            Upload an Urdu PDF and Asloob will detect
+            exact plagiarism, semantic plagiarism,
+            original text, similarity scores and
+            source URLs.
+        </p>
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- UPLOAD -->
+    <!-- ================================================= -->
+
+    <section class="card">
+
+
+        <label
+            class="upload-box"
+            for="pdfFile"
+        >
+
+            <div class="upload-icon">
+                📄
+            </div>
+
+            <div class="upload-title">
+                Upload Urdu PDF
+            </div>
+
+            <div class="upload-sub">
+                Exact + Semantic plagiarism detection
+                • Maximum 25 MB
+            </div>
+
+        </label>
+
+
+        <input
+            id="pdfFile"
+            type="file"
+            accept=".pdf,application/pdf"
+        >
+
+
+        <div
+            id="selectedFile"
+            class="selected-file"
+        >
+            No file selected
+        </div>
+
+
+        <button
+            id="checkButton"
+            class="button"
+            disabled
+        >
+            Check Plagiarism
+        </button>
+
+
+        <div
+            id="loading"
+            class="loading"
+        >
+
+            <div class="spinner"></div>
+
+            <strong>
+                Checking Exact + Semantic plagiarism...
+            </strong>
+
+            <div style="
+                margin-top: 7px;
+                font-size: 13px;
+            ">
+                Please keep this page open.
+            </div>
+
+        </div>
+
+
+        <div
+            id="errorBox"
+            class="error"
+        ></div>
+
+
+    </section>
+
+
+    <!-- ================================================= -->
+    <!-- RESULTS -->
+    <!-- ================================================= -->
+
+    <section id="results">
+
+
+        <div class="card">
+
+
+            <div class="main-score">
+
+                <div class="score-ring">
+
+                    <div
+                        id="overallScore"
+                        class="score-number"
+                    >
+                        0%
+                    </div>
+
+                    <div class="score-label">
+                        Overall Plagiarism
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <div class="score-grid">
+
+
+                <div class="score-card overall">
+
+                    <div
+                        id="overallCard"
+                        class="number"
+                    >
+                        0%
+                    </div>
+
+                    <div class="label">
+                        Overall
+                    </div>
+
+                </div>
+
+
+                <div class="score-card exact">
+
+                    <div
+                        id="exactScore"
+                        class="number"
+                    >
+                        0%
+                    </div>
+
+                    <div class="label">
+                        Exact Plagiarism
+                    </div>
+
+                </div>
+
+
+                <div class="score-card semantic">
+
+                    <div
+                        id="semanticScore"
+                        class="number"
+                    >
+                        0%
+                    </div>
+
+                    <div class="label">
+                        Semantic Plagiarism
+                    </div>
+
+                </div>
+
+
+                <div class="score-card original">
+
+                    <div
+                        id="originalScore"
+                        class="number"
+                    >
+                        0%
+                    </div>
+
+                    <div class="label">
+                        Original
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+            <div class="stats-grid">
+
+
+                <div class="stat">
+
+                    <strong id="totalSentences">
+                        0
+                    </strong>
+
+                    <div>
+                        Total Sentences
+                    </div>
+
+                </div>
+
+
+                <div class="stat">
+
+                    <strong id="exactSentences">
+                        0
+                    </strong>
+
+                    <div>
+                        Exact Sentences
+                    </div>
+
+                </div>
+
+
+                <div class="stat">
+
+                    <strong id="semanticSentences">
+                        0
+                    </strong>
+
+                    <div>
+                        Semantic Sentences
+                    </div>
+
+                </div>
+
+
+                <div class="stat">
+
+                    <strong id="originalSentences">
+                        0
+                    </strong>
+
+                    <div>
+                        Original Sentences
+                    </div>
+
+                </div>
+
+
+                <div class="stat">
+
+                    <strong id="totalWords">
+                        0
+                    </strong>
+
+                    <div>
+                        Total Words
+                    </div>
+
+                </div>
+
+
+                <div class="stat">
+
+                    <strong id="threshold">
+                        0%
+                    </strong>
+
+                    <div>
+                        Semantic Threshold
+                    </div>
+
+                </div>
+
+
+            </div>
+
+
+            <div
+                id="databaseInfo"
+                class="database-info"
+            ></div>
+
+
+            <button
+                id="downloadReport"
+                class="button download-btn"
+            >
+                Download JSON Report
+            </button>
+
+
+        </div>
+
+
+        <!-- ================================================= -->
+        <!-- EXACT -->
+        <!-- ================================================= -->
+
+        <h2 class="section-title">
+            Exact Plagiarism Matches
+        </h2>
+
+
+        <div id="exactMatches"></div>
+
+
+        <!-- ================================================= -->
+        <!-- SEMANTIC -->
+        <!-- ================================================= -->
+
+        <h2 class="section-title">
+            Semantic Plagiarism Matches
+        </h2>
+
+
+        <div id="semanticMatches"></div>
+
+
+        <!-- ================================================= -->
+        <!-- ORIGINAL -->
+        <!-- ================================================= -->
+
+        <details>
+
+            <summary>
+                Show Original Sentences
+            </summary>
+
+            <div id="originalMatches"></div>
+
+        </details>
+
+
+    </section>
+
+
+</main>
+
+
+<script>
+
+
+    // =====================================================
+    // ELEMENTS
+    // =====================================================
+
+    const pdfFile =
+        document.getElementById(
+            "pdfFile"
+        );
+
+
+    const selectedFile =
+        document.getElementById(
+            "selectedFile"
+        );
+
+
+    const checkButton =
+        document.getElementById(
+            "checkButton"
+        );
+
+
+    const loading =
+        document.getElementById(
+            "loading"
+        );
+
+
+    const errorBox =
+        document.getElementById(
+            "errorBox"
+        );
+
+
+    const results =
+        document.getElementById(
+            "results"
+        );
+
+
+    let lastReport = null;
+
+
+    // =====================================================
+    // ESCAPE HTML
+    // =====================================================
+
+    function escapeHtml(value) {
+
+        if (
+            value === null
+            ||
+            value === undefined
+        ) {
+            return "";
+        }
+
+
+        return String(value)
+
+            .replaceAll(
+                "&",
+                "&amp;"
+            )
+
+            .replaceAll(
+                "<",
+                "&lt;"
+            )
+
+            .replaceAll(
+                ">",
+                "&gt;"
+            )
+
+            .replaceAll(
+                '"',
+                "&quot;"
+            )
+
+            .replaceAll(
+                "'",
+                "&#039;"
+            );
+    }
+
+
+    // =====================================================
+    // SYSTEM HEALTH
+    // =====================================================
+
+    async function checkHealth() {
+
+        const statusDot =
+            document.getElementById(
+                "statusDot"
+            );
+
+
+        const statusText =
+            document.getElementById(
+                "statusText"
+            );
+
+
+        try {
+
+            const response =
+                await fetch(
+                    "/api/health"
+                );
+
+
+            const data =
+                await response.json();
+
+
+            if (
+                response.ok
+                &&
+                data.ok
+            ) {
+
+                statusDot.classList.add(
+                    "online"
+                );
+
+
+                statusText.textContent =
+                    "Exact + Semantic ready";
+
+            }
+
+            else {
+
+                statusDot.classList.remove(
+                    "online"
+                );
+
+
+                statusText.textContent =
+                    "System not ready";
+
+            }
+
+        }
+
+        catch {
+
+            statusDot.classList.remove(
+                "online"
+            );
+
+
+            statusText.textContent =
+                "System unavailable";
+        }
+
+    }
+
+
+    // =====================================================
+    // FILE SELECT
+    // =====================================================
+
+    pdfFile.addEventListener(
+        "change",
+        () => {
+
+            const file =
+                pdfFile.files[0];
+
+
+            if (!file) {
+
+                selectedFile.textContent =
+                    "No file selected";
+
+
+                checkButton.disabled =
+                    true;
+
+
+                return;
+            }
+
+
+            selectedFile.textContent =
+                file.name;
+
+
+            checkButton.disabled =
+                false;
+        }
+    );
+
+
+    // =====================================================
+    // CHECK PLAGIARISM
+    // =====================================================
+
+    checkButton.addEventListener(
+        "click",
+        async () => {
+
+
+            const file =
+                pdfFile.files[0];
+
+
+            if (!file) {
+                return;
+            }
+
+
+            errorBox.style.display =
+                "none";
+
+
+            results.style.display =
+                "none";
+
+
+            loading.style.display =
+                "block";
+
+
+            checkButton.disabled =
+                true;
+
+
+            const formData =
+                new FormData();
+
+
+            formData.append(
+                "file",
+                file
+            );
+
+
+            try {
+
+                // =========================================
+                // IMPORTANT:
+                // COMBINED ENDPOINT
+                // =========================================
+
+                const response =
+                    await fetch(
+
+                        "/api/check-plagiarism",
+
+                        {
+                            method:
+                                "POST",
+
+                            body:
+                                formData
+                        }
+                    );
+
+
+                const data =
+                    await response.json();
+
+
+                if (!response.ok) {
+
+                    throw new Error(
+
+                        data.detail
+
+                        ||
+
+                        "Unable to check plagiarism."
+                    );
+                }
+
+
+                lastReport =
+                    data;
+
+
+                showResults(
+                    data
+                );
+
+            }
+
+            catch (error) {
+
+                errorBox.textContent =
+                    error.message;
+
+
+                errorBox.style.display =
+                    "block";
+
+            }
+
+            finally {
+
+                loading.style.display =
+                    "none";
+
+
+                checkButton.disabled =
+                    false;
+            }
+
+        }
+    );
+
+
+    // =====================================================
+    // SHOW SUMMARY
+    // =====================================================
+
+    function showResults(
+        report
+    ) {
+
+
+        const summary =
+            report.summary;
+
+
+        document.getElementById(
+            "overallScore"
+        ).textContent =
+
+            summary
+            .overall_plagiarism_percentage
+            +
+            "%";
+
+
+        document.getElementById(
+            "overallCard"
+        ).textContent =
+
+            summary
+            .overall_plagiarism_percentage
+            +
+            "%";
+
+
+        document.getElementById(
+            "exactScore"
+        ).textContent =
+
+            summary
+            .exact_plagiarism_percentage
+            +
+            "%";
+
+
+        document.getElementById(
+            "semanticScore"
+        ).textContent =
+
+            summary
+            .semantic_plagiarism_percentage
+            +
+            "%";
+
+
+        document.getElementById(
+            "originalScore"
+        ).textContent =
+
+            summary
+            .original_percentage
+            +
+            "%";
+
+
+        document.getElementById(
+            "totalSentences"
+        ).textContent =
+
+            summary
+            .total_sentences;
+
+
+        document.getElementById(
+            "exactSentences"
+        ).textContent =
+
+            summary
+            .exact_sentences;
+
+
+        document.getElementById(
+            "semanticSentences"
+        ).textContent =
+
+            summary
+            .semantic_sentences;
+
+
+        document.getElementById(
+            "originalSentences"
+        ).textContent =
+
+            summary
+            .original_sentences;
+
+
+        document.getElementById(
+            "totalWords"
+        ).textContent =
+
+            summary
+            .total_words;
+
+
+        document.getElementById(
+            "threshold"
+        ).textContent =
+
+            summary
+            .semantic_threshold_percentage
+            +
+            "%";
+
+
+        const exactPoints =
+            report.exact_database_points
+            || 0;
+
+
+        const semanticVectors =
+            report.semantic_database_vectors
+            ||
+            summary.semantic_database_vectors
+            ||
+            0;
+
+
+        document.getElementById(
+            "databaseInfo"
+        ).textContent =
+
+            "Exact database: "
+            +
+            Number(
+                exactPoints
+            ).toLocaleString()
+            +
+            " records"
+            +
+            " | Semantic database: "
+            +
+            Number(
+                semanticVectors
+            ).toLocaleString()
+            +
+            " vectors";
+
+
+        renderExactMatches(
+            report.exact_matches
+            || []
+        );
+
+
+        renderSemanticMatches(
+            report.semantic_matches
+            || []
+        );
+
+
+        renderOriginal(
+            report.original
+            || []
+        );
+
+
+        results.style.display =
+            "block";
+
+
+        results.scrollIntoView(
+            {
+                behavior:
+                    "smooth"
+            }
+        );
+
+    }
+
+
+    // =====================================================
+    // SOURCE HTML
+    // =====================================================
+
+    function renderSources(
+        sources
+    ) {
+
+
+        if (
+            !sources
+            ||
+            sources.length === 0
+        ) {
+
+            return `
+                <div class="source">
+                    Source URL unavailable
+                </div>
+            `;
+        }
+
+
+        let html = "";
+
+
+        sources.forEach(
+            (source, index) => {
+
+
+                const url =
+                    escapeHtml(
+                        source.url
+                    );
+
+
+                const dataset =
+                    escapeHtml(
+                        source.source
+                    );
+
+
+                html += `
+
+                    <div class="source">
+
+                        <strong>
+                            Source ${index + 1}
+                        </strong>
+
+                        <br>
+
+                        ${
+                            url
+                            ?
+                            `
+                            <a
+                                href="${url}"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                            >
+                                ${url}
+                            </a>
+                            `
+                            :
+                            "URL unavailable"
+                        }
+
+                        ${
+                            dataset
+                            ?
+                            `
+                            <br>
+                            Dataset:
+                            ${dataset}
+                            `
+                            :
+                            ""
+                        }
+
+                    </div>
+
+                `;
+
+            }
+        );
+
+
+        return html;
+
+    }
+
+
+    // =====================================================
+    // EXACT MATCHES
+    // =====================================================
+
+    function renderExactMatches(
+        matches
+    ) {
+
+
+        const container =
+            document.getElementById(
+                "exactMatches"
+            );
+
+
+        container.innerHTML =
+            "";
+
+
+        if (
+            matches.length === 0
+        ) {
+
+            container.innerHTML =
+                `
+                <div class="card">
+                    No exact plagiarism matches found.
+                </div>
+                `;
+
+
+            return;
+        }
+
+
+        matches.forEach(
+            (match) => {
+
+
+                const html = `
+
+                    <article
+                        class="
+                            match-card
+                            exact-match
+                        "
+                    >
+
+                        <div class="match-header">
+
+                            <span
+                                class="
+                                    badge
+                                    badge-exact
+                                "
+                            >
+                                EXACT MATCH
+                            </span>
+
+
+                            <span class="page">
+                                Page
+                                ${match.page_number}
+                            </span>
+
+                        </div>
+
+
+                        <div class="urdu">
+
+                            ${
+                                escapeHtml(
+                                    match.uploaded_sentence
+                                )
+                            }
+
+                        </div>
+
+
+                        <div class="matched-box">
+
+                            <strong>
+                                Matched text:
+                            </strong>
+
+
+                            <div class="urdu">
+
+                                ${
+                                    escapeHtml(
+                                        match.matched_text
+                                    )
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="sources">
+
+                            ${renderSources(
+                                match.sources
+                            )}
+
+                        </div>
+
+                    </article>
+
+                `;
+
+
+                container.insertAdjacentHTML(
+
+                    "beforeend",
+
+                    html
+                );
+
+            }
+        );
+
+    }
+
+
+    // =====================================================
+    // SEMANTIC MATCHES
+    // =====================================================
+
+    function renderSemanticMatches(
+        matches
+    ) {
+
+
+        const container =
+            document.getElementById(
+                "semanticMatches"
+            );
+
+
+        container.innerHTML =
+            "";
+
+
+        if (
+            matches.length === 0
+        ) {
+
+            container.innerHTML =
+                `
+                <div class="card">
+                    No semantic plagiarism matches found.
+                </div>
+                `;
+
+
+            return;
+        }
+
+
+        matches.forEach(
+            (match) => {
+
+
+                const html = `
+
+                    <article
+                        class="
+                            match-card
+                            semantic-match
+                        "
+                    >
+
+                        <div class="match-header">
+
+                            <span
+                                class="
+                                    badge
+                                    badge-semantic
+                                "
+                            >
+                                SEMANTIC MATCH
+                            </span>
+
+
+                            <span class="page">
+                                Page
+                                ${match.page_number}
+                            </span>
+
+                        </div>
+
+
+                        <div class="urdu">
+
+                            ${
+                                escapeHtml(
+                                    match.uploaded_sentence
+                                )
+                            }
+
+                        </div>
+
+
+                        <div
+                            class="similarity"
+                        >
+
+                            Similarity:
+                            ${
+                                match
+                                .similarity_percentage
+                            }%
+
+                        </div>
+
+
+                        <div class="matched-box">
+
+                            <strong>
+                                Similar CulturaX text:
+                            </strong>
+
+
+                            <div class="urdu">
+
+                                ${
+                                    escapeHtml(
+                                        match.matched_text
+                                    )
+                                }
+
+                            </div>
+
+                        </div>
+
+
+                        <div class="sources">
+
+                            ${renderSources(
+                                match.sources
+                            )}
+
+                        </div>
+
+
+                    </article>
+
+                `;
+
+
+                container.insertAdjacentHTML(
+
+                    "beforeend",
+
+                    html
+                );
+
+            }
+        );
+
+    }
+
+
+    // =====================================================
+    // ORIGINAL
+    // =====================================================
+
+    function renderOriginal(
+        originals
+    ) {
+
+
+        const container =
+            document.getElementById(
+                "originalMatches"
+            );
+
+
+        container.innerHTML =
+            "";
+
+
+        if (
+            originals.length === 0
+        ) {
+
+            container.innerHTML =
+                `
+                <p>
+                    No original sentences.
+                </p>
+                `;
+
+
+            return;
+        }
+
+
+        originals.forEach(
+            (item) => {
+
+
+                const html = `
+
+                    <article
+                        class="
+                            match-card
+                            original-match
+                        "
+                    >
+
+                        <div class="match-header">
+
+                            <span
+                                class="
+                                    badge
+                                    badge-original
+                                "
+                            >
+                                ORIGINAL
+                            </span>
+
+
+                            <span class="page">
+
+                                Page
+                                ${item.page_number}
+
+                            </span>
+
+                        </div>
+
+
+                        <div class="urdu">
+
+                            ${
+                                escapeHtml(
+                                    item.uploaded_sentence
+                                )
+                            }
+
+                        </div>
+
+
+                        <div
+                            style="
+                                margin-top:10px;
+                                color:#667085;
+                                font-size:13px;
+                            "
+                        >
+
+                            Best semantic similarity:
+                            ${
+                                item.similarity_percentage
+                            }%
+
+                            — below the plagiarism threshold.
+
+                        </div>
+
+                    </article>
+
+                `;
+
+
+                container.insertAdjacentHTML(
+
+                    "beforeend",
+
+                    html
+                );
+
+            }
+        );
+
+    }
+
+
+    // =====================================================
+    // DOWNLOAD JSON REPORT
+    // =====================================================
+
+    document.getElementById(
+        "downloadReport"
+    ).addEventListener(
+        "click",
+        () => {
+
+
+            if (!lastReport) {
+                return;
+            }
+
+
+            const blob =
+                new Blob(
+
+                    [
+                        JSON.stringify(
+                            lastReport,
+                            null,
+                            2
+                        )
+                    ],
+
+                    {
+                        type:
+                            "application/json"
+                    }
+                );
+
+
+            const url =
+                URL.createObjectURL(
+                    blob
+                );
+
+
+            const link =
+                document.createElement(
+                    "a"
+                );
+
+
+            link.href =
+                url;
+
+
+            link.download =
+                "asloob_plagiarism_report.json";
+
+
+            link.click();
+
+
+            URL.revokeObjectURL(
+                url
+            );
+
+        }
+    );
+
+
+    // =====================================================
+    // START
+    // =====================================================
+
+    checkHealth();
+
+
+</script>
+
+
+</body>
+</html>

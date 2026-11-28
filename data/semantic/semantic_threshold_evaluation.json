@@ -1,0 +1,632 @@
+{
+  "evaluation_pairs": 40,
+  "positive_pairs": 20,
+  "negative_pairs": 20,
+  "best_threshold": 0.83,
+  "best_threshold_percentage": 83.0,
+  "best_metrics": {
+    "accuracy": 1.0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0,
+    "false_positives": 0,
+    "false_negatives": 0
+  },
+  "pairs": [
+    {
+      "index": 1,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "پاکستان میں مہنگائی بڑھنے سے لوگوں کی قوت خرید کم ہو رہی ہے۔",
+      "passage": "بڑھتی ہوئی قیمتوں کی وجہ سے عوام کے لیے اشیاء خریدنا مشکل ہو گیا ہے۔",
+      "similarity": 0.880267,
+      "similarity_percentage": 88.03
+    },
+    {
+      "index": 2,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "آن لائن تعلیم نے طلبہ کے لیے سیکھنے کے نئے مواقع پیدا کیے ہیں۔",
+      "passage": "انٹرنیٹ کے ذریعے پڑھائی سے طالب علموں کو تعلیم حاصل کرنے کے مزید مواقع ملے ہیں۔",
+      "similarity": 0.928689,
+      "similarity_percentage": 92.87
+    },
+    {
+      "index": 3,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "شدید گرمی کی وجہ سے لوگوں کو مشکلات کا سامنا ہے۔",
+      "passage": "درجہ حرارت میں اضافے نے عوام کی روزمرہ زندگی مشکل بنا دی ہے۔",
+      "similarity": 0.902765,
+      "similarity_percentage": 90.28
+    },
+    {
+      "index": 4,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "مسلسل بارشوں کی وجہ سے کئی علاقوں میں سیلاب آ گیا۔",
+      "passage": "شدید بارش کے نتیجے میں مختلف علاقے زیر آب آ گئے۔",
+      "similarity": 0.929682,
+      "similarity_percentage": 92.97
+    },
+    {
+      "index": 5,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "روزانہ ورزش انسان کی صحت بہتر بناتی ہے۔",
+      "passage": "باقاعدگی سے جسمانی سرگرمی صحت کے لیے فائدہ مند ہوتی ہے۔",
+      "similarity": 0.905612,
+      "similarity_percentage": 90.56
+    },
+    {
+      "index": 6,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "درخت ماحول کو صاف رکھنے میں اہم کردار ادا کرتے ہیں۔",
+      "passage": "درخت ہوا کو بہتر بنانے اور ماحول کی حفاظت میں مدد کرتے ہیں۔",
+      "similarity": 0.915925,
+      "similarity_percentage": 91.59
+    },
+    {
+      "index": 7,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "بے روزگاری نوجوانوں کے لیے ایک بڑا مسئلہ بن چکی ہے۔",
+      "passage": "روزگار کے مواقع نہ ملنے کی وجہ سے نوجوان شدید مشکلات کا شکار ہیں۔",
+      "similarity": 0.923781,
+      "similarity_percentage": 92.38
+    },
+    {
+      "index": 8,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "امتحانات کے دوران طلبہ ذہنی دباؤ محسوس کرتے ہیں۔",
+      "passage": "طلبہ کو امتحانی دنوں میں اکثر ذہنی تناؤ کا سامنا کرنا پڑتا ہے۔",
+      "similarity": 0.931198,
+      "similarity_percentage": 93.12
+    },
+    {
+      "index": 9,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "ٹیکنالوجی نے لوگوں کے کام کرنے کا طریقہ بدل دیا ہے۔",
+      "passage": "جدید تکنیکی ترقی نے کام کے روایتی طریقوں میں بڑی تبدیلی پیدا کی ہے۔",
+      "similarity": 0.896087,
+      "similarity_percentage": 89.61
+    },
+    {
+      "index": 10,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "صاف پانی انسانی صحت کے لیے ضروری ہے۔",
+      "passage": "اچھی صحت برقرار رکھنے کے لیے محفوظ اور صاف پانی بہت اہم ہے۔",
+      "similarity": 0.924051,
+      "similarity_percentage": 92.41
+    },
+    {
+      "index": 11,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "تمباکو نوشی پھیپھڑوں کو نقصان پہنچاتی ہے۔",
+      "passage": "سگریٹ پینے سے پھیپھڑوں کی صحت بری طرح متاثر ہوتی ہے۔",
+      "similarity": 0.904896,
+      "similarity_percentage": 90.49
+    },
+    {
+      "index": 12,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "مناسب نیند جسم اور دماغ کے لیے ضروری ہے۔",
+      "passage": "صحت مند جسم اور ذہن کے لیے پوری نیند لینا بہت اہم ہے۔",
+      "similarity": 0.949769,
+      "similarity_percentage": 94.98
+    },
+    {
+      "index": 13,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "کتابیں پڑھنے سے انسان کے علم میں اضافہ ہوتا ہے۔",
+      "passage": "مطالعہ انسان کی معلومات اور علم کو بڑھانے میں مدد دیتا ہے۔",
+      "similarity": 0.912754,
+      "similarity_percentage": 91.28
+    },
+    {
+      "index": 14,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "بارش کی کمی سے زرعی پیداوار متاثر ہوتی ہے۔",
+      "passage": "کم بارش ہونے کی وجہ سے فصلوں کی پیداوار میں کمی آ سکتی ہے۔",
+      "similarity": 0.935751,
+      "similarity_percentage": 93.58
+    },
+    {
+      "index": 15,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "موبائل فون کا زیادہ استعمال طلبہ کی پڑھائی متاثر کر سکتا ہے۔",
+      "passage": "فون کا ضرورت سے زیادہ استعمال طالب علموں کی تعلیمی کارکردگی پر منفی اثر ڈال سکتا ہے۔",
+      "similarity": 0.938675,
+      "similarity_percentage": 93.87
+    },
+    {
+      "index": 16,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "شمسی توانائی ماحول دوست توانائی کا ذریعہ ہے۔",
+      "passage": "سورج سے حاصل ہونے والی توانائی صاف اور ماحول کے لیے بہتر ہوتی ہے۔",
+      "similarity": 0.881723,
+      "similarity_percentage": 88.17
+    },
+    {
+      "index": 17,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "ویکسین بیماریوں سے بچاؤ میں مدد کرتی ہے۔",
+      "passage": "حفاظتی ٹیکے مختلف بیماریوں کے خلاف تحفظ فراہم کرتے ہیں۔",
+      "similarity": 0.896167,
+      "similarity_percentage": 89.62
+    },
+    {
+      "index": 18,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "متوازن غذا اچھی صحت کے لیے ضروری ہے۔",
+      "passage": "صحت مند رہنے کے لیے مناسب اور متوازن خوراک لینا اہم ہے۔",
+      "similarity": 0.939659,
+      "similarity_percentage": 93.97
+    },
+    {
+      "index": 19,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "فضائی آلودگی انسانی صحت کے لیے نقصان دہ ہے۔",
+      "passage": "آلودہ ہوا لوگوں کی صحت پر منفی اثرات مرتب کرتی ہے۔",
+      "similarity": 0.918442,
+      "similarity_percentage": 91.84
+    },
+    {
+      "index": 20,
+      "label": 1,
+      "type": "PARAPHRASE",
+      "query": "انٹرنیٹ نے معلومات تک رسائی آسان بنا دی ہے۔",
+      "passage": "آن لائن ذرائع کی وجہ سے معلومات حاصل کرنا پہلے سے زیادہ آسان ہو گیا ہے۔",
+      "similarity": 0.929025,
+      "similarity_percentage": 92.9
+    },
+    {
+      "index": 21,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "پاکستان میں مہنگائی بڑھ رہی ہے۔",
+      "passage": "پاکستان کی کرکٹ ٹیم اگلے ہفتے میچ کھیلے گی۔",
+      "similarity": 0.814199,
+      "similarity_percentage": 81.42
+    },
+    {
+      "index": 22,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "آن لائن تعلیم طلبہ کے لیے فائدہ مند ہے۔",
+      "passage": "اسکولوں میں موسم گرما کی چھٹیاں شروع ہو گئی ہیں۔",
+      "similarity": 0.821857,
+      "similarity_percentage": 82.19
+    },
+    {
+      "index": 23,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "درجہ حرارت میں مسلسل اضافہ ہو رہا ہے۔",
+      "passage": "کمپیوٹر میں نئی ہارڈ ڈرائیو نصب کی گئی ہے۔",
+      "similarity": 0.813024,
+      "similarity_percentage": 81.3
+    },
+    {
+      "index": 24,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "شدید بارش سے کئی علاقوں میں سیلاب آیا۔",
+      "passage": "شیئر مارکیٹ میں آج کاروبار میں تیزی رہی۔",
+      "similarity": 0.756593,
+      "similarity_percentage": 75.66
+    },
+    {
+      "index": 25,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "ورزش صحت کے لیے فائدہ مند ہے۔",
+      "passage": "ٹیلی ویژن پر نئی ڈرامہ سیریز شروع ہوئی ہے۔",
+      "similarity": 0.784968,
+      "similarity_percentage": 78.5
+    },
+    {
+      "index": 26,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "درخت ماحول کو صاف رکھتے ہیں۔",
+      "passage": "گاڑیوں کی قیمتوں میں اضافہ کر دیا گیا ہے۔",
+      "similarity": 0.78815,
+      "similarity_percentage": 78.82
+    },
+    {
+      "index": 27,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "بے روزگاری نوجوانوں کا اہم مسئلہ ہے۔",
+      "passage": "قومی ٹیم نے فائنل میچ جیت لیا۔",
+      "similarity": 0.763047,
+      "similarity_percentage": 76.3
+    },
+    {
+      "index": 28,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "امتحانات طلبہ کے لیے دباؤ کا سبب بنتے ہیں۔",
+      "passage": "کسانوں نے گندم کی فصل کی کٹائی شروع کر دی۔",
+      "similarity": 0.809755,
+      "similarity_percentage": 80.98
+    },
+    {
+      "index": 29,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "ٹیکنالوجی نے کام کرنے کے طریقے بدل دیے ہیں۔",
+      "passage": "ہسپتال میں مریضوں کے لیے نئی وارڈ بنائی گئی ہے۔",
+      "similarity": 0.816446,
+      "similarity_percentage": 81.64
+    },
+    {
+      "index": 30,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "صاف پانی صحت کے لیے ضروری ہے۔",
+      "passage": "انتخابات کے نتائج کا اعلان کل کیا جائے گا۔",
+      "similarity": 0.784067,
+      "similarity_percentage": 78.41
+    },
+    {
+      "index": 31,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "تمباکو نوشی صحت کو نقصان پہنچاتی ہے۔",
+      "passage": "نئی سڑک کی تعمیر کا منصوبہ مکمل ہو گیا ہے۔",
+      "similarity": 0.776089,
+      "similarity_percentage": 77.61
+    },
+    {
+      "index": 32,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "اچھی نیند صحت کے لیے ضروری ہے۔",
+      "passage": "مقامی بازار میں کپڑوں کی نئی دکان کھلی ہے۔",
+      "similarity": 0.80134,
+      "similarity_percentage": 80.13
+    },
+    {
+      "index": 33,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "کتابیں انسان کے علم میں اضافہ کرتی ہیں۔",
+      "passage": "شہر میں نئی بس سروس شروع کر دی گئی ہے۔",
+      "similarity": 0.789034,
+      "similarity_percentage": 78.9
+    },
+    {
+      "index": 34,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "بارش کی کمی فصلوں کو متاثر کرتی ہے۔",
+      "passage": "کرکٹ میچ میں کھلاڑی نے سنچری بنائی۔",
+      "similarity": 0.800357,
+      "similarity_percentage": 80.04
+    },
+    {
+      "index": 35,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "موبائل فون کا زیادہ استعمال طلبہ کو متاثر کرتا ہے۔",
+      "passage": "حکومت نے نئے بجٹ کا اعلان کیا ہے۔",
+      "similarity": 0.771405,
+      "similarity_percentage": 77.14
+    },
+    {
+      "index": 36,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "شمسی توانائی ایک صاف توانائی ہے۔",
+      "passage": "فٹ بال ٹیم نے نیا کوچ مقرر کیا ہے۔",
+      "similarity": 0.786121,
+      "similarity_percentage": 78.61
+    },
+    {
+      "index": 37,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "ویکسین بیماریوں سے بچاتی ہے۔",
+      "passage": "کارخانے میں نئی مشین نصب کی گئی ہے۔",
+      "similarity": 0.790287,
+      "similarity_percentage": 79.03
+    },
+    {
+      "index": 38,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "متوازن غذا صحت کے لیے ضروری ہے۔",
+      "passage": "مقامی عدالت نے مقدمے کا فیصلہ سنا دیا۔",
+      "similarity": 0.79976,
+      "similarity_percentage": 79.98
+    },
+    {
+      "index": 39,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "فضائی آلودگی صحت کے لیے نقصان دہ ہے۔",
+      "passage": "پاکستان نے نیا سیٹلائٹ خلا میں بھیجا ہے۔",
+      "similarity": 0.804368,
+      "similarity_percentage": 80.44
+    },
+    {
+      "index": 40,
+      "label": 0,
+      "type": "NON-PLAGIARISM",
+      "query": "انٹرنیٹ سے معلومات حاصل کرنا آسان ہے۔",
+      "passage": "کسانوں نے کپاس کی نئی فصل کاشت کی ہے۔",
+      "similarity": 0.783016,
+      "similarity_percentage": 78.3
+    }
+  ],
+  "threshold_results": [
+    {
+      "threshold": 0.75,
+      "tp": 20,
+      "fp": 20,
+      "tn": 0,
+      "fn": 0,
+      "precision": 0.5,
+      "recall": 1.0,
+      "accuracy": 0.5,
+      "f1": 0.6666666666666666
+    },
+    {
+      "threshold": 0.76,
+      "tp": 20,
+      "fp": 19,
+      "tn": 1,
+      "fn": 0,
+      "precision": 0.5128205128205128,
+      "recall": 1.0,
+      "accuracy": 0.525,
+      "f1": 0.6779661016949152
+    },
+    {
+      "threshold": 0.77,
+      "tp": 20,
+      "fp": 18,
+      "tn": 2,
+      "fn": 0,
+      "precision": 0.5263157894736842,
+      "recall": 1.0,
+      "accuracy": 0.55,
+      "f1": 0.6896551724137931
+    },
+    {
+      "threshold": 0.78,
+      "tp": 20,
+      "fp": 16,
+      "tn": 4,
+      "fn": 0,
+      "precision": 0.5555555555555556,
+      "recall": 1.0,
+      "accuracy": 0.6,
+      "f1": 0.7142857142857143
+    },
+    {
+      "threshold": 0.79,
+      "tp": 20,
+      "fp": 10,
+      "tn": 10,
+      "fn": 0,
+      "precision": 0.6666666666666666,
+      "recall": 1.0,
+      "accuracy": 0.75,
+      "f1": 0.8
+    },
+    {
+      "threshold": 0.8,
+      "tp": 20,
+      "fp": 8,
+      "tn": 12,
+      "fn": 0,
+      "precision": 0.7142857142857143,
+      "recall": 1.0,
+      "accuracy": 0.8,
+      "f1": 0.8333333333333333
+    },
+    {
+      "threshold": 0.81,
+      "tp": 20,
+      "fp": 4,
+      "tn": 16,
+      "fn": 0,
+      "precision": 0.8333333333333334,
+      "recall": 1.0,
+      "accuracy": 0.9,
+      "f1": 0.9090909090909091
+    },
+    {
+      "threshold": 0.8200000000000001,
+      "tp": 20,
+      "fp": 1,
+      "tn": 19,
+      "fn": 0,
+      "precision": 0.9523809523809523,
+      "recall": 1.0,
+      "accuracy": 0.975,
+      "f1": 0.975609756097561
+    },
+    {
+      "threshold": 0.8300000000000001,
+      "tp": 20,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "f1": 1.0
+    },
+    {
+      "threshold": 0.8400000000000001,
+      "tp": 20,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "f1": 1.0
+    },
+    {
+      "threshold": 0.8500000000000001,
+      "tp": 20,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "f1": 1.0
+    },
+    {
+      "threshold": 0.8600000000000001,
+      "tp": 20,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "f1": 1.0
+    },
+    {
+      "threshold": 0.8700000000000001,
+      "tp": 20,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "f1": 1.0
+    },
+    {
+      "threshold": 0.8800000000000001,
+      "tp": 20,
+      "fp": 0,
+      "tn": 20,
+      "fn": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "accuracy": 1.0,
+      "f1": 1.0
+    },
+    {
+      "threshold": 0.8900000000000001,
+      "tp": 18,
+      "fp": 0,
+      "tn": 20,
+      "fn": 2,
+      "precision": 1.0,
+      "recall": 0.9,
+      "accuracy": 0.95,
+      "f1": 0.9473684210526316
+    },
+    {
+      "threshold": 0.9000000000000001,
+      "tp": 16,
+      "fp": 0,
+      "tn": 20,
+      "fn": 4,
+      "precision": 1.0,
+      "recall": 0.8,
+      "accuracy": 0.9,
+      "f1": 0.888888888888889
+    },
+    {
+      "threshold": 0.9100000000000001,
+      "tp": 13,
+      "fp": 0,
+      "tn": 20,
+      "fn": 7,
+      "precision": 1.0,
+      "recall": 0.65,
+      "accuracy": 0.825,
+      "f1": 0.787878787878788
+    },
+    {
+      "threshold": 0.9200000000000002,
+      "tp": 10,
+      "fp": 0,
+      "tn": 20,
+      "fn": 10,
+      "precision": 1.0,
+      "recall": 0.5,
+      "accuracy": 0.75,
+      "f1": 0.6666666666666666
+    },
+    {
+      "threshold": 0.9300000000000002,
+      "tp": 5,
+      "fp": 0,
+      "tn": 20,
+      "fn": 15,
+      "precision": 1.0,
+      "recall": 0.25,
+      "accuracy": 0.625,
+      "f1": 0.4
+    },
+    {
+      "threshold": 0.9400000000000002,
+      "tp": 1,
+      "fp": 0,
+      "tn": 20,
+      "fn": 19,
+      "precision": 1.0,
+      "recall": 0.05,
+      "accuracy": 0.525,
+      "f1": 0.09523809523809523
+    },
+    {
+      "threshold": 0.9500000000000002,
+      "tp": 0,
+      "fp": 0,
+      "tn": 20,
+      "fn": 20,
+      "precision": 0,
+      "recall": 0.0,
+      "accuracy": 0.5,
+      "f1": 0
+    },
+    {
+      "threshold": 0.9600000000000002,
+      "tp": 0,
+      "fp": 0,
+      "tn": 20,
+      "fn": 20,
+      "precision": 0,
+      "recall": 0.0,
+      "accuracy": 0.5,
+      "f1": 0
+    },
+    {
+      "threshold": 0.9700000000000002,
+      "tp": 0,
+      "fp": 0,
+      "tn": 20,
+      "fn": 20,
+      "precision": 0,
+      "recall": 0.0,
+      "accuracy": 0.5,
+      "f1": 0
+    }
+  ]
+}

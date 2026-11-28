@@ -1,0 +1,12 @@
+.venv/
+.env
+__pycache__/
+*.pyc
+
+data/raw/
+data/processed/
+data/final/
+uploads/
+*.npy
+*.parquet
+data/semantic/semantic_sample_100k.jsonl

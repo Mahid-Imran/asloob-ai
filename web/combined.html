@@ -1,0 +1,2245 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<meta
+    http-equiv="Cache-Control"
+    content="no-cache, no-store, must-revalidate"
+>
+
+<title>
+    Asloob - Exact + Semantic Plagiarism
+</title>
+
+
+<style>
+
+* {
+    box-sizing: border-box;
+}
+
+
+body {
+
+    margin: 0;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    background:
+        #f5f7f8;
+
+    color:
+        #101828;
+}
+
+
+header {
+
+    height: 78px;
+
+    background:
+        white;
+
+    border-bottom:
+        1px solid #e4e7ec;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        space-between;
+
+    padding:
+        0 7%;
+}
+
+
+.logo {
+
+    font-size:
+        29px;
+
+    font-weight:
+        900;
+
+    color:
+        #173f37;
+}
+
+
+.logo span {
+
+    color:
+        #6d9b8f;
+}
+
+
+.status {
+
+    display:
+        flex;
+
+    gap:
+        8px;
+
+    align-items:
+        center;
+
+    color:
+        #475467;
+}
+
+
+.dot {
+
+    width:
+        11px;
+
+    height:
+        11px;
+
+    border-radius:
+        50%;
+
+    background:
+        #f04438;
+}
+
+
+.dot.ready {
+
+    background:
+        #12b76a;
+}
+
+
+main {
+
+    max-width:
+        1250px;
+
+    margin:
+        45px auto;
+
+    padding:
+        0 25px;
+}
+
+
+.hero {
+
+    text-align:
+        center;
+
+    margin-bottom:
+        35px;
+}
+
+
+.hero h1 {
+
+    margin:
+        0;
+
+    font-size:
+        42px;
+}
+
+
+.hero p {
+
+    color:
+        #667085;
+
+    max-width:
+        760px;
+
+    line-height:
+        1.6;
+
+    margin:
+        12px auto;
+}
+
+
+.mode {
+
+    display:
+        inline-block;
+
+    margin-top:
+        8px;
+
+    padding:
+        8px 14px;
+
+    border-radius:
+        20px;
+
+    background:
+        #ecfdf3;
+
+    color:
+        #027a48;
+
+    font-size:
+        13px;
+
+    font-weight:
+        800;
+}
+
+
+.card {
+
+    background:
+        white;
+
+    border:
+        1px solid #e4e7ec;
+
+    border-radius:
+        18px;
+
+    padding:
+        28px;
+
+    box-shadow:
+        0 10px 30px
+        rgba(16, 24, 40, 0.05);
+}
+
+
+.upload {
+
+    display:
+        block;
+
+    border:
+        2px dashed #9bb4ad;
+
+    border-radius:
+        15px;
+
+    padding:
+        44px 20px;
+
+    text-align:
+        center;
+
+    cursor:
+        pointer;
+
+    background:
+        #fbfdfc;
+}
+
+
+.upload:hover {
+
+    border-color:
+        #315f54;
+}
+
+
+.upload-icon {
+
+    font-size:
+        44px;
+}
+
+
+.upload-title {
+
+    margin-top:
+        10px;
+
+    font-size:
+        20px;
+
+    font-weight:
+        800;
+}
+
+
+.upload-sub {
+
+    margin-top:
+        7px;
+
+    color:
+        #667085;
+}
+
+
+input[type=file] {
+
+    display:
+        none;
+}
+
+
+#fileName {
+
+    margin-top:
+        15px;
+
+    text-align:
+        center;
+}
+
+
+button {
+
+    border:
+        none;
+
+    cursor:
+        pointer;
+}
+
+
+#checkButton {
+
+    width:
+        100%;
+
+    margin-top:
+        20px;
+
+    padding:
+        16px;
+
+    border-radius:
+        10px;
+
+    background:
+        #315f54;
+
+    color:
+        white;
+
+    font-size:
+        16px;
+
+    font-weight:
+        800;
+}
+
+
+#checkButton:disabled {
+
+    opacity:
+        0.5;
+
+    cursor:
+        not-allowed;
+}
+
+
+#loading {
+
+    display:
+        none;
+
+    text-align:
+        center;
+
+    margin-top:
+        25px;
+}
+
+
+.spinner {
+
+    width:
+        38px;
+
+    height:
+        38px;
+
+    border:
+        4px solid #e4e7ec;
+
+    border-top-color:
+        #315f54;
+
+    border-radius:
+        50%;
+
+    margin:
+        auto;
+
+    animation:
+        spin 0.9s linear infinite;
+}
+
+
+@keyframes spin {
+
+    to {
+        transform:
+            rotate(360deg);
+    }
+}
+
+
+#loading strong {
+
+    display:
+        block;
+
+    margin-top:
+        12px;
+}
+
+
+#loading div:last-child {
+
+    margin-top:
+        5px;
+
+    color:
+        #667085;
+
+    font-size:
+        13px;
+}
+
+
+#error {
+
+    display:
+        none;
+
+    background:
+        #fef3f2;
+
+    color:
+        #b42318;
+
+    border:
+        1px solid #fecdca;
+
+    border-radius:
+        10px;
+
+    padding:
+        14px;
+
+    margin-top:
+        20px;
+}
+
+
+#results {
+
+    display:
+        none;
+
+    margin-top:
+        32px;
+}
+
+
+.scores {
+
+    display:
+        grid;
+
+    grid-template-columns:
+        repeat(4, 1fr);
+
+    gap:
+        15px;
+}
+
+
+.score {
+
+    text-align:
+        center;
+
+    padding:
+        25px;
+
+    border-radius:
+        14px;
+
+    border:
+        1px solid #e4e7ec;
+}
+
+
+.score strong {
+
+    display:
+        block;
+
+    font-size:
+        32px;
+}
+
+
+.score span {
+
+    display:
+        block;
+
+    margin-top:
+        7px;
+
+    color:
+        #667085;
+
+    font-size:
+        13px;
+}
+
+
+.overall {
+
+    background:
+        #eef5f3;
+}
+
+
+.exact-score {
+
+    background:
+        #fef3f2;
+}
+
+
+.semantic-score {
+
+    background:
+        #fffaeb;
+}
+
+
+.original-score {
+
+    background:
+        #ecfdf3;
+}
+
+
+.exact-score strong {
+
+    color:
+        #b42318;
+}
+
+
+.semantic-score strong {
+
+    color:
+        #b54708;
+}
+
+
+.original-score strong {
+
+    color:
+        #027a48;
+}
+
+
+.stats {
+
+    display:
+        grid;
+
+    grid-template-columns:
+        repeat(5, 1fr);
+
+    gap:
+        12px;
+
+    margin-top:
+        20px;
+}
+
+
+.stat {
+
+    text-align:
+        center;
+
+    background:
+        #f9fafb;
+
+    border:
+        1px solid #eaecf0;
+
+    border-radius:
+        10px;
+
+    padding:
+        15px;
+}
+
+
+.stat strong {
+
+    font-size:
+        20px;
+}
+
+
+.stat div {
+
+    color:
+        #667085;
+
+    font-size:
+        12px;
+
+    margin-top:
+        5px;
+}
+
+
+.section-title {
+
+    margin-top:
+        36px;
+}
+
+
+.match {
+
+    background:
+        white;
+
+    border:
+        1px solid #e4e7ec;
+
+    border-radius:
+        13px;
+
+    margin-bottom:
+        15px;
+
+    padding:
+        20px;
+}
+
+
+.match.exact {
+
+    border-left:
+        5px solid #d92d20;
+}
+
+
+.match.semantic {
+
+    border-left:
+        5px solid #f79009;
+}
+
+
+.match.original {
+
+    border-left:
+        5px solid #12b76a;
+}
+
+
+.match-head {
+
+    display:
+        flex;
+
+    justify-content:
+        space-between;
+
+    align-items:
+        center;
+
+    margin-bottom:
+        12px;
+}
+
+
+.badge {
+
+    padding:
+        6px 10px;
+
+    border-radius:
+        20px;
+
+    font-size:
+        12px;
+
+    font-weight:
+        800;
+}
+
+
+.badge-exact {
+
+    background:
+        #fef3f2;
+
+    color:
+        #b42318;
+}
+
+
+.badge-semantic {
+
+    background:
+        #fffaeb;
+
+    color:
+        #b54708;
+}
+
+
+.badge-original {
+
+    background:
+        #ecfdf3;
+
+    color:
+        #027a48;
+}
+
+
+.urdu {
+
+    direction:
+        rtl;
+
+    text-align:
+        right;
+
+    font-family:
+        "Noto Naskh Arabic",
+        "Segoe UI",
+        serif;
+
+    font-size:
+        18px;
+
+    line-height:
+        2;
+}
+
+
+.matched {
+
+    margin-top:
+        12px;
+
+    padding:
+        14px;
+
+    background:
+        #f9fafb;
+
+    border-radius:
+        8px;
+}
+
+
+.similarity {
+
+    display:
+        inline-block;
+
+    margin-top:
+        10px;
+
+    background:
+        #fffaeb;
+
+    color:
+        #b54708;
+
+    padding:
+        6px 10px;
+
+    border-radius:
+        15px;
+
+    font-weight:
+        800;
+}
+
+
+.source {
+
+    margin-top:
+        10px;
+
+    background:
+        #fafcfc;
+
+    padding:
+        11px;
+
+    border:
+        1px solid #eaecf0;
+
+    border-radius:
+        8px;
+
+    overflow-wrap:
+        anywhere;
+
+    font-size:
+        13px;
+}
+
+
+.source a {
+
+    color:
+        #315f54;
+
+    font-weight:
+        700;
+}
+
+
+.database {
+
+    color:
+        #667085;
+
+    margin-top:
+        20px;
+
+    font-size:
+        13px;
+}
+
+
+#downloadButton {
+
+    margin-top:
+        15px;
+
+    padding:
+        11px 16px;
+
+    border-radius:
+        8px;
+
+    background:
+        #315f54;
+
+    color:
+        white;
+
+    font-weight:
+        700;
+}
+
+
+details {
+
+    margin-top:
+        28px;
+
+    padding:
+        17px;
+
+    background:
+        white;
+
+    border:
+        1px solid #e4e7ec;
+
+    border-radius:
+        13px;
+}
+
+
+summary {
+
+    cursor:
+        pointer;
+
+    font-weight:
+        800;
+}
+
+
+@media(max-width:900px) {
+
+    .scores {
+
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+
+    .stats {
+
+        grid-template-columns:
+            repeat(2, 1fr);
+    }
+
+}
+
+
+@media(max-width:520px) {
+
+    .scores {
+
+        grid-template-columns:
+            1fr;
+    }
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<header>
+
+<div class="logo">
+    ASLOOB<span>.</span>
+</div>
+
+
+<div class="status">
+
+    <div
+        id="statusDot"
+        class="dot"
+    ></div>
+
+    <span id="statusText">
+        Checking system...
+    </span>
+
+</div>
+
+</header>
+
+
+<main>
+
+
+<section class="hero">
+
+<h1>
+    Urdu Plagiarism Detection
+</h1>
+
+
+<p>
+    Detect exact copying and AI-based semantic
+    plagiarism from Urdu PDF documents.
+</p>
+
+
+<div class="mode">
+    EXACT + SEMANTIC MODE
+</div>
+
+</section>
+
+
+<section class="card">
+
+
+<label
+    class="upload"
+    for="pdfFile"
+>
+
+<div class="upload-icon">
+    📄
+</div>
+
+
+<div class="upload-title">
+    Upload Urdu PDF
+</div>
+
+
+<div class="upload-sub">
+    Maximum file size: 25 MB
+</div>
+
+</label>
+
+
+<input
+    id="pdfFile"
+    type="file"
+    accept=".pdf,application/pdf"
+>
+
+
+<div id="fileName">
+    No file selected
+</div>
+
+
+<button
+    id="checkButton"
+    disabled
+>
+    Check Exact + Semantic Plagiarism
+</button>
+
+
+<div id="loading">
+
+<div class="spinner"></div>
+
+<strong>
+    Checking plagiarism...
+</strong>
+
+<div>
+    Exact search first, then semantic search.
+</div>
+
+</div>
+
+
+<div id="error"></div>
+
+
+</section>
+
+
+<section id="results">
+
+
+<div class="card">
+
+
+<h2>
+    Final Plagiarism Report
+</h2>
+
+
+<div class="scores">
+
+
+<div class="score overall">
+
+<strong id="overallScore">
+    0%
+</strong>
+
+<span>
+    Overall Plagiarism
+</span>
+
+</div>
+
+
+<div class="score exact-score">
+
+<strong id="exactScore">
+    0%
+</strong>
+
+<span>
+    Exact Plagiarism
+</span>
+
+</div>
+
+
+<div class="score semantic-score">
+
+<strong id="semanticScore">
+    0%
+</strong>
+
+<span>
+    Semantic Plagiarism
+</span>
+
+</div>
+
+
+<div class="score original-score">
+
+<strong id="originalScore">
+    0%
+</strong>
+
+<span>
+    Original
+</span>
+
+</div>
+
+
+</div>
+
+
+<div class="stats">
+
+
+<div class="stat">
+
+<strong id="totalSentences">
+0
+</strong>
+
+<div>
+Sentences
+</div>
+
+</div>
+
+
+<div class="stat">
+
+<strong id="exactSentences">
+0
+</strong>
+
+<div>
+Exact
+</div>
+
+</div>
+
+
+<div class="stat">
+
+<strong id="semanticSentences">
+0
+</strong>
+
+<div>
+Semantic
+</div>
+
+</div>
+
+
+<div class="stat">
+
+<strong id="originalSentences">
+0
+</strong>
+
+<div>
+Original
+</div>
+
+</div>
+
+
+<div class="stat">
+
+<strong id="threshold">
+0%
+</strong>
+
+<div>
+Semantic Threshold
+</div>
+
+</div>
+
+
+</div>
+
+
+<div
+    id="databaseInfo"
+    class="database"
+></div>
+
+
+<button id="downloadButton">
+
+Download JSON Report
+
+</button>
+
+
+</div>
+
+
+<h2 class="section-title">
+Exact Plagiarism Matches
+</h2>
+
+<div id="exactMatches"></div>
+
+
+<h2 class="section-title">
+Semantic Plagiarism Matches
+</h2>
+
+<div id="semanticMatches"></div>
+
+
+<details>
+
+<summary>
+Original Sentences
+</summary>
+
+<div
+    id="originalMatches"
+    style="margin-top:15px;"
+></div>
+
+</details>
+
+
+</section>
+
+
+</main>
+
+
+<script>
+
+
+const fileInput =
+    document.getElementById(
+        "pdfFile"
+    );
+
+
+const checkButton =
+    document.getElementById(
+        "checkButton"
+    );
+
+
+const fileName =
+    document.getElementById(
+        "fileName"
+    );
+
+
+const loading =
+    document.getElementById(
+        "loading"
+    );
+
+
+const errorBox =
+    document.getElementById(
+        "error"
+    );
+
+
+const results =
+    document.getElementById(
+        "results"
+    );
+
+
+let lastReport =
+    null;
+
+
+/* ===================================================== */
+/* SAFE HTML */
+/* ===================================================== */
+
+function safe(value) {
+
+    if (
+        value === null
+        ||
+        value === undefined
+    ) {
+
+        return "";
+    }
+
+
+    return String(value)
+
+        .replaceAll(
+            "&",
+            "&amp;"
+        )
+
+        .replaceAll(
+            "<",
+            "&lt;"
+        )
+
+        .replaceAll(
+            ">",
+            "&gt;"
+        )
+
+        .replaceAll(
+            '"',
+            "&quot;"
+        );
+}
+
+
+/* ===================================================== */
+/* HEALTH */
+/* ===================================================== */
+
+async function health() {
+
+    try {
+
+        const response =
+            await fetch(
+                "/api/health",
+                {
+                    cache:
+                        "no-store"
+                }
+            );
+
+
+        const data =
+            await response.json();
+
+
+        if (
+            response.ok
+            &&
+            data.ok
+        ) {
+
+            document
+            .getElementById(
+                "statusDot"
+            )
+            .classList
+            .add(
+                "ready"
+            );
+
+
+            document
+            .getElementById(
+                "statusText"
+            )
+            .textContent =
+                "Exact + Semantic ready";
+
+        }
+
+        else {
+
+            document
+            .getElementById(
+                "statusText"
+            )
+            .textContent =
+                "System not ready";
+        }
+
+    }
+
+    catch {
+
+        document
+        .getElementById(
+            "statusText"
+        )
+        .textContent =
+            "Backend unavailable";
+    }
+
+}
+
+
+/* ===================================================== */
+/* SELECT FILE */
+/* ===================================================== */
+
+fileInput.addEventListener(
+
+    "change",
+
+    () => {
+
+
+        const file =
+            fileInput.files[0];
+
+
+        if (!file) {
+
+            checkButton.disabled =
+                true;
+
+            return;
+        }
+
+
+        fileName.textContent =
+            file.name;
+
+
+        checkButton.disabled =
+            false;
+
+    }
+
+);
+
+
+/* ===================================================== */
+/* RUN COMBINED CHECK */
+/* ===================================================== */
+
+checkButton.addEventListener(
+
+    "click",
+
+    async () => {
+
+
+        const file =
+            fileInput.files[0];
+
+
+        if (!file) {
+            return;
+        }
+
+
+        loading.style.display =
+            "block";
+
+
+        results.style.display =
+            "none";
+
+
+        errorBox.style.display =
+            "none";
+
+
+        checkButton.disabled =
+            true;
+
+
+        const formData =
+            new FormData();
+
+
+        formData.append(
+            "file",
+            file
+        );
+
+
+        try {
+
+            /*
+            IMPORTANT:
+
+            This page ONLY calls the combined endpoint.
+            */
+
+            const response =
+                await fetch(
+
+                    "/api/check-plagiarism",
+
+                    {
+                        method:
+                            "POST",
+
+                        body:
+                            formData,
+
+                        cache:
+                            "no-store"
+                    }
+                );
+
+
+            const data =
+                await response.json();
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.detail
+                    ||
+                    "Unable to check plagiarism."
+                );
+            }
+
+
+            /*
+            Safety check:
+            Reject an exact-only response.
+            */
+
+            if (
+                data.mode
+                !==
+                "exact_plus_semantic"
+            ) {
+
+                throw new Error(
+                    "Wrong backend response. "
+                    +
+                    "Combined plagiarism mode "
+                    +
+                    "was not executed."
+                );
+            }
+
+
+            lastReport =
+                data;
+
+
+            render(
+                data
+            );
+
+        }
+
+        catch (error) {
+
+            errorBox.textContent =
+                error.message;
+
+
+            errorBox.style.display =
+                "block";
+
+        }
+
+        finally {
+
+            loading.style.display =
+                "none";
+
+
+            checkButton.disabled =
+                false;
+        }
+
+    }
+
+);
+
+
+/* ===================================================== */
+/* SOURCES */
+/* ===================================================== */
+
+function renderSources(
+    sources
+) {
+
+    if (
+        !sources
+        ||
+        sources.length === 0
+    ) {
+
+        return `
+            <div class="source">
+                Source unavailable
+            </div>
+        `;
+    }
+
+
+    return sources.map(
+        (
+            source,
+            index
+        ) => {
+
+            const url =
+                safe(
+                    source.url
+                );
+
+
+            const dataset =
+                safe(
+                    source.source
+                );
+
+
+            return `
+
+                <div class="source">
+
+                <strong>
+                    Source ${index + 1}
+                </strong>
+
+                <br>
+
+                ${
+                    url
+                    ?
+                    `
+                    <a
+                        href="${url}"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                    >
+                        ${url}
+                    </a>
+                    `
+                    :
+                    "URL unavailable"
+                }
+
+                ${
+                    dataset
+                    ?
+                    `
+                    <br>
+                    Dataset: ${dataset}
+                    `
+                    :
+                    ""
+                }
+
+                </div>
+
+            `;
+
+        }
+
+    ).join("");
+
+}
+
+
+/* ===================================================== */
+/* RENDER FINAL REPORT */
+/* ===================================================== */
+
+function render(
+    report
+) {
+
+    const s =
+        report.summary;
+
+
+    document
+    .getElementById(
+        "overallScore"
+    )
+    .textContent =
+        s.overall_plagiarism_percentage
+        +
+        "%";
+
+
+    document
+    .getElementById(
+        "exactScore"
+    )
+    .textContent =
+        s.exact_plagiarism_percentage
+        +
+        "%";
+
+
+    document
+    .getElementById(
+        "semanticScore"
+    )
+    .textContent =
+        s.semantic_plagiarism_percentage
+        +
+        "%";
+
+
+    document
+    .getElementById(
+        "originalScore"
+    )
+    .textContent =
+        s.original_percentage
+        +
+        "%";
+
+
+    document
+    .getElementById(
+        "totalSentences"
+    )
+    .textContent =
+        s.total_sentences;
+
+
+    document
+    .getElementById(
+        "exactSentences"
+    )
+    .textContent =
+        s.exact_sentences;
+
+
+    document
+    .getElementById(
+        "semanticSentences"
+    )
+    .textContent =
+        s.semantic_sentences;
+
+
+    document
+    .getElementById(
+        "originalSentences"
+    )
+    .textContent =
+        s.original_sentences;
+
+
+    document
+    .getElementById(
+        "threshold"
+    )
+    .textContent =
+        s.semantic_threshold_percentage
+        +
+        "%";
+
+
+    document
+    .getElementById(
+        "databaseInfo"
+    )
+    .textContent =
+
+        "Exact database: "
+        +
+        Number(
+            report.exact_database_points
+            || 0
+        ).toLocaleString()
+        +
+        " records | Semantic index: "
+        +
+        Number(
+            report.semantic_database_vectors
+            || 0
+        ).toLocaleString()
+        +
+        " vectors";
+
+
+    renderExact(
+        report.exact_matches
+        || []
+    );
+
+
+    renderSemantic(
+        report.semantic_matches
+        || []
+    );
+
+
+    renderOriginal(
+        report.original
+        || []
+    );
+
+
+    results.style.display =
+        "block";
+
+
+    results.scrollIntoView({
+        behavior:
+            "smooth"
+    });
+
+}
+
+
+/* ===================================================== */
+/* EXACT MATCHES */
+/* ===================================================== */
+
+function renderExact(
+    matches
+) {
+
+    const box =
+        document.getElementById(
+            "exactMatches"
+        );
+
+
+    box.innerHTML =
+        "";
+
+
+    if (
+        matches.length === 0
+    ) {
+
+        box.innerHTML =
+            `
+            <div class="card">
+                No exact plagiarism found.
+            </div>
+            `;
+
+        return;
+    }
+
+
+    matches.forEach(
+        (
+            match,
+            index
+        ) => {
+
+            box.insertAdjacentHTML(
+
+                "beforeend",
+
+                `
+
+                <article
+                    class="
+                        match
+                        exact
+                    "
+                >
+
+                <div class="match-head">
+
+                <span
+                    class="
+                        badge
+                        badge-exact
+                    "
+                >
+                    EXACT MATCH
+                </span>
+
+
+                <span>
+                    #${index + 1}
+                    • Page
+                    ${match.page_number}
+                </span>
+
+                </div>
+
+
+                <div class="urdu">
+
+                    ${
+                        safe(
+                            match.uploaded_sentence
+                        )
+                    }
+
+                </div>
+
+
+                <div class="matched">
+
+                <strong>
+                    Matched corpus text
+                </strong>
+
+
+                <div class="urdu">
+
+                    ${
+                        safe(
+                            match.matched_text
+                        )
+                    }
+
+                </div>
+
+                </div>
+
+
+                ${
+                    renderSources(
+                        match.sources
+                    )
+                }
+
+
+                </article>
+
+                `
+
+            );
+
+        }
+
+    );
+
+}
+
+
+/* ===================================================== */
+/* SEMANTIC MATCHES */
+/* ===================================================== */
+
+function renderSemantic(
+    matches
+) {
+
+    const box =
+        document.getElementById(
+            "semanticMatches"
+        );
+
+
+    box.innerHTML =
+        "";
+
+
+    if (
+        matches.length === 0
+    ) {
+
+        box.innerHTML =
+            `
+            <div class="card">
+                No semantic plagiarism found.
+            </div>
+            `;
+
+        return;
+    }
+
+
+    matches.forEach(
+        (
+            match,
+            index
+        ) => {
+
+            box.insertAdjacentHTML(
+
+                "beforeend",
+
+                `
+
+                <article
+                    class="
+                        match
+                        semantic
+                    "
+                >
+
+                <div class="match-head">
+
+                <span
+                    class="
+                        badge
+                        badge-semantic
+                    "
+                >
+                    SEMANTIC MATCH
+                </span>
+
+
+                <span>
+                    #${index + 1}
+                    • Page
+                    ${match.page_number}
+                </span>
+
+                </div>
+
+
+                <div class="urdu">
+
+                    ${
+                        safe(
+                            match.uploaded_sentence
+                        )
+                    }
+
+                </div>
+
+
+                <div class="similarity">
+
+                    Similarity:
+                    ${
+                        match.similarity_percentage
+                    }%
+
+                </div>
+
+
+                <div class="matched">
+
+                <strong>
+                    Semantically similar corpus text
+                </strong>
+
+
+                <div class="urdu">
+
+                    ${
+                        safe(
+                            match.matched_text
+                        )
+                    }
+
+                </div>
+
+                </div>
+
+
+                ${
+                    renderSources(
+                        match.sources
+                    )
+                }
+
+
+                </article>
+
+                `
+
+            );
+
+        }
+
+    );
+
+}
+
+
+/* ===================================================== */
+/* ORIGINAL */
+/* ===================================================== */
+
+function renderOriginal(
+    originals
+) {
+
+    const box =
+        document.getElementById(
+            "originalMatches"
+        );
+
+
+    box.innerHTML =
+        "";
+
+
+    if (
+        originals.length === 0
+    ) {
+
+        box.innerHTML =
+            `
+            <p>
+                No original sentences.
+            </p>
+            `;
+
+        return;
+    }
+
+
+    originals.forEach(
+        (
+            item,
+            index
+        ) => {
+
+            box.insertAdjacentHTML(
+
+                "beforeend",
+
+                `
+
+                <article
+                    class="
+                        match
+                        original
+                    "
+                >
+
+                <div class="match-head">
+
+                <span
+                    class="
+                        badge
+                        badge-original
+                    "
+                >
+                    ORIGINAL
+                </span>
+
+
+                <span>
+                    #${index + 1}
+                    • Page
+                    ${item.page_number}
+                </span>
+
+                </div>
+
+
+                <div class="urdu">
+
+                    ${
+                        safe(
+                            item.uploaded_sentence
+                        )
+                    }
+
+                </div>
+
+
+                <div
+                    style="
+                        margin-top:10px;
+                        color:#667085;
+                    "
+                >
+
+                    Best semantic similarity:
+                    ${
+                        item.similarity_percentage
+                    }%
+
+                </div>
+
+
+                </article>
+
+                `
+
+            );
+
+        }
+
+    );
+
+}
+
+
+/* ===================================================== */
+/* DOWNLOAD JSON */
+/* ===================================================== */
+
+document
+.getElementById(
+    "downloadButton"
+)
+.addEventListener(
+
+    "click",
+
+    () => {
+
+
+        if (!lastReport) {
+            return;
+        }
+
+
+        const blob =
+            new Blob(
+
+                [
+                    JSON.stringify(
+                        lastReport,
+                        null,
+                        2
+                    )
+                ],
+
+                {
+                    type:
+                        "application/json"
+                }
+
+            );
+
+
+        const url =
+            URL.createObjectURL(
+                blob
+            );
+
+
+        const a =
+            document.createElement(
+                "a"
+            );
+
+
+        a.href =
+            url;
+
+
+        a.download =
+            "asloob_combined_report.json";
+
+
+        a.click();
+
+
+        URL.revokeObjectURL(
+            url
+        );
+
+    }
+
+);
+
+
+health();
+
+
+</script>
+
+
+</body>
+
+</html>

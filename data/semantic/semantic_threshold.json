@@ -1,0 +1,7 @@
+{
+  "semantic_threshold": 0.83,
+  "semantic_threshold_percentage": 83.0,
+  "model": "intfloat/multilingual-e5-small",
+  "evaluation_pairs": 40,
+  "note": "Initial threshold from controlled Urdu evaluation. Final FYP evaluation should use a larger manually reviewed dataset."
+}
