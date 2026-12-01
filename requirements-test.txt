@@ -1,0 +1,7 @@
+-r requirements.txt
+pytest
+fastapi
+httpx
+python-multipart
+numpy
+sentence-transformers
