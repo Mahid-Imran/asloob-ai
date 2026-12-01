@@ -271,7 +271,7 @@ def check_qdrant_connection():
         return {
 
             "ok":
-                True,
+                bool(info.points_count),
 
             "collection":
                 COLLECTION_NAME,
@@ -286,7 +286,7 @@ def check_qdrant_connection():
                 ),
 
             "message":
-                "Qdrant exact database is ready."
+                ("Qdrant exact database is ready." if info.points_count else "The Qdrant collection is empty. Import reference sentences first.")
         }
 
 

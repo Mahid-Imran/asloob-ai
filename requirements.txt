@@ -4,3 +4,8 @@ duckdb
 pandas
 pyarrow
 python-dotenv
+fastapi
+uvicorn[standard]
+python-multipart
+numpy
+sentence-transformers

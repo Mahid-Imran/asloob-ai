@@ -1,5 +1,9 @@
 ﻿.venv/
 .env
+.runtime/
+data/workspace/
+output/
+tmp/
 __pycache__/
 *.pyc
 

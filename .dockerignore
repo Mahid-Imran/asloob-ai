@@ -1,0 +1,12 @@
+.git
+.venv
+.runtime
+.env
+output
+tmp
+data
+uploads
+test_pdfs
+__pycache__
+**/__pycache__
+*.log

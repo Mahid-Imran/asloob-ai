@@ -416,6 +416,8 @@ def check_pdf_combined_plagiarism(
                 "overall_plagiarism_percentage":
                     0.0,
 
+                "similarity_basis": "exact_matches_only",
+
                 "original_percentage":
                     0.0,
 
@@ -978,14 +980,9 @@ def check_pdf_combined_plagiarism(
         )
 
 
-        overall_percentage = (
-
-            plagiarized_words
-            /
-            total_words
-            *
-            100
-        )
+        # Semantic matches remain a separate diagnostic and do not increase
+        # the main, word-weighted similarity percentage.
+        overall_percentage = exact_percentage
 
 
         original_percentage = (
@@ -1127,6 +1124,8 @@ def check_pdf_combined_plagiarism(
                     overall_percentage,
                     2
                 ),
+
+            "similarity_basis": "exact_matches_only",
 
             "original_percentage":
                 round(

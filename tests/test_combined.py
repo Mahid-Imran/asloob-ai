@@ -38,7 +38,10 @@ def test_ut14_exact_first_no_duplicate_and_ut15_percentages(monkeypatch):
     assert s['total_words'] == total
     assert s['exact_plagiarism_percentage'] == round(wa / total * 100, 2)
     assert s['semantic_plagiarism_percentage'] == round(wb / total * 100, 2)
-    assert s['overall_plagiarism_percentage'] == round((wa+wb) / total * 100, 2)
+    assert s['overall_plagiarism_percentage'] == round(wa / total * 100, 2)
+    assert s['overall_plagiarism_percentage'] == s['exact_plagiarism_percentage']
+    assert s['similarity_basis'] == 'exact_matches_only'
+    assert s['original_percentage'] == round(wc / total * 100, 2)
     assert report['exact_matches'][0]['sources'][0]['url'] == 'https://example.org/exact'
     assert report['semantic_matches'][0]['sources'][0]['url'] == 'https://example.org/semantic'
 
@@ -55,6 +58,19 @@ def test_ut15_all_exact(monkeypatch):
     mocked.assert_not_called()
     assert report['summary']['overall_plagiarism_percentage'] == 100
     assert report['summary']['semantic_plagiarism_percentage'] == 0
+    assert report['summary']['similarity_basis'] == 'exact_matches_only'
+
+
+def test_semantic_only_does_not_increase_main_similarity(monkeypatch):
+    setup_pipeline(monkeypatch, B, scores=[0.90])
+    report = combined.check_pdf_combined_plagiarism('fixture.pdf')
+    summary = report['summary']
+    assert summary['overall_plagiarism_percentage'] == 0
+    assert summary['exact_plagiarism_percentage'] == 0
+    assert summary['semantic_plagiarism_percentage'] == 100
+    assert summary['semantic_sentences'] == 1
+    assert summary['original_percentage'] == 0
+    assert summary['similarity_basis'] == 'exact_matches_only'
 
 
 def test_ut15_zero_analyzable_words(monkeypatch):
@@ -62,6 +78,7 @@ def test_ut15_zero_analyzable_words(monkeypatch):
     report = combined.check_pdf_combined_plagiarism('fixture.pdf')
     assert report['summary']['total_words'] == 0
     assert report['summary']['overall_plagiarism_percentage'] == 0
+    assert report['summary']['similarity_basis'] == 'exact_matches_only'
     assert report['results'] == []
     assert 'No extractable valid Urdu' in report['message']
     mocked.assert_not_called()

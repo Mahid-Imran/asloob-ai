@@ -1,5 +1,7 @@
 from sentence_transformers import SentenceTransformer
 import numpy as np
+import os
+from huggingface_hub import try_to_load_from_cache
 
 
 # =========================================================
@@ -16,6 +18,15 @@ EMBEDDING_SIZE = 384
 # =========================================================
 
 _model = None
+
+
+def semantic_model_cached():
+    """Check local model availability without a network request."""
+    local_path = os.getenv("ASLOOB_MODEL_PATH")
+    if local_path:
+        from pathlib import Path
+        return (Path(local_path) / "config.json").exists() and (Path(local_path) / "model.safetensors").exists()
+    return all(isinstance(try_to_load_from_cache(MODEL_NAME, name), str) for name in ("config.json", "model.safetensors", "tokenizer.json"))
 
 
 # =========================================================
@@ -39,8 +50,9 @@ def get_semantic_model():
         )
 
         _model = SentenceTransformer(
-            MODEL_NAME,
-            device="cpu"
+            os.getenv("ASLOOB_MODEL_PATH", MODEL_NAME),
+            device="cpu",
+            local_files_only=True
         )
 
         print(

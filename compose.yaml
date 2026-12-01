@@ -1,0 +1,46 @@
+services:
+  app:
+    image: asloob-app
+    build: .
+    ports:
+      - "127.0.0.1:8000:8000"
+    environment:
+      QDRANT_URL: "${ASLOOB_QDRANT_URL:-http://qdrant:6333}"
+      QDRANT_COLLECTION: "${ASLOOB_COLLECTION:-asloob_exact_full}"
+      QDRANT_TIMEOUT: "60"
+      QDRANT_MAX_RETRIES: "1"
+      HF_HOME: /models
+    volumes:
+      - ./data/semantic:/app/data/semantic:ro
+      - ./data/workspace:/app/data/workspace
+      - uploads:/app/uploads
+      - "${ASLOOB_MODEL_CACHE:-model_cache}:/models"
+    restart: unless-stopped
+    depends_on:
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/live')"]
+      interval: 20s
+      timeout: 5s
+      start_period: 60s
+      retries: 3
+  qdrant:
+    image: qdrant/qdrant:v1.19.2
+    mem_limit: 9g
+    memswap_limit: 21g
+    ports:
+      - "127.0.0.1:6333:6333"
+    environment:
+      QDRANT__STORAGE__LOW_MEMORY_MODE: no_populate
+      QDRANT__STORAGE__PERFORMANCE__MAX_CONCURRENT_SEGMENT_LOADS: "1"
+      MALLOC_CONF: background_thread:true,dirty_decay_ms:1000,muzzy_decay_ms:1000,narenas:2
+    volumes:
+      - qdrant_data:/qdrant/storage
+    restart: unless-stopped
+volumes:
+  uploads:
+  model_cache:
+  qdrant_data:
+    external: true
+    name: asloob_qdrant_storage

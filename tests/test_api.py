@@ -27,7 +27,7 @@ def test_ut03_pdf_name_validation():
 def test_ut03_actual_upload_size_boundary(monkeypatch, tmp_path, delta):
     monkeypatch.setattr(api, 'UPLOAD_DIR', tmp_path)
     size = api.MAX_FILE_SIZE + delta
-    upload = UploadFile(file=BytesIO(b'x' * size), filename='fixture.pdf')
+    upload = UploadFile(file=BytesIO(b'%PDF-' + b'x' * (size - 5)), filename='fixture.pdf')
     if delta > 0:
         with pytest.raises(HTTPException) as exc:
             api.save_uploaded_pdf(upload)
@@ -60,14 +60,14 @@ def test_ut23_unsupported_file(client):
 
 def test_ut23_database_unavailable(client, monkeypatch):
     monkeypatch.setattr(api, 'check_qdrant_connection', lambda: {'ok': False, 'message': 'fixture offline'})
-    r = client.post('/api/check-plagiarism', files={'file': ('fixture.pdf', b'x', 'application/pdf')})
+    r = client.post('/api/check-plagiarism', files={'file': ('fixture.pdf', b'%PDF-fixture', 'application/pdf')})
     assert r.status_code == 503
     assert 'database' in r.json()['detail'].lower()
 
 
 def test_ut23_processing_failure_cleanup(client, monkeypatch, tmp_path):
     monkeypatch.setattr(api, 'check_pdf_combined_plagiarism', Mock(side_effect=RuntimeError('fixture error')))
-    r = client.post('/api/check-plagiarism', files={'file': ('fixture.pdf', b'x', 'application/pdf')})
+    r = client.post('/api/check-plagiarism', files={'file': ('fixture.pdf', b'%PDF-fixture', 'application/pdf')})
     assert r.status_code == 500
     assert 'checker error' in r.json()['detail'].lower()
     assert not list(tmp_path.iterdir())

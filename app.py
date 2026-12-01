@@ -1,5 +1,6 @@
 import shutil
 import uuid
+from fastapi.staticfiles import StaticFiles
 
 from pathlib import Path
 
@@ -24,6 +25,7 @@ from src.database import check_qdrant_connection
 from src.exact_checker import check_pdf_exact_plagiarism
 
 from src.combined_checker import check_pdf_combined_plagiarism
+from src.semantic_model import semantic_model_cached
 
 
 # =========================================================
@@ -36,7 +38,7 @@ UPLOAD_DIR = BASE_DIR / "uploads"
 
 WEB_DIR = BASE_DIR / "web"
 
-COMBINED_HTML_FILE = WEB_DIR / "combined.html"
+COMBINED_HTML_FILE = WEB_DIR / "workspace.html"
 
 LEGACY_HTML_FILE = WEB_DIR / "index.html"
 
@@ -69,7 +71,7 @@ UPLOAD_DIR.mkdir(
 # SETTINGS
 # =========================================================
 
-UI_VERSION = "5.0-combined-final"
+UI_VERSION = "6.1-exact-similarity"
 
 SEMANTIC_VECTOR_COUNT = 100_000
 
@@ -88,6 +90,12 @@ app = FastAPI(
     ),
     version="5.0.0"
 )
+app.mount("/assets", StaticFiles(directory=str(WEB_DIR)), name="assets")
+
+
+@app.get("/api/live")
+def live():
+    return {"ok": True, "service": "asloob", "ui_version": UI_VERSION}
 
 
 # =========================================================
@@ -275,6 +283,7 @@ def health():
         semantic_metadata_ready
         and
         semantic_threshold_ready
+        and semantic_model_cached()
     )
 
 
@@ -323,6 +332,7 @@ def health():
         },
 
         "semantic_database": {
+            "model_ready": semantic_model_cached(),
             "ok":
                 semantic_ready,
 
@@ -434,6 +444,11 @@ def save_uploaded_pdf(
         )
 
 
+    with upload_path.open("rb") as pdf_stream:
+        valid_signature = pdf_stream.read(5) == b"%PDF-"
+    if not valid_signature:
+        upload_path.unlink(missing_ok=True)
+        raise HTTPException(400, "The uploaded file is not a valid PDF.")
     return upload_path
 
 
@@ -523,6 +538,9 @@ def require_semantic_database():
             "semantic_threshold.json"
         )
 
+
+    if not semantic_model_cached():
+        missing.append("multilingual-e5-small model cache; mount the model cache or run scripts/cache_model.py")
 
     if missing:
 
@@ -779,3 +797,8 @@ async def check_plagiarism(
         delete_uploaded_pdf(
             upload_path
         )
+
+
+from src.workspace_api import register_workspace
+
+register_workspace(app, validate_pdf_file, save_uploaded_pdf, delete_uploaded_pdf, require_exact_database, require_semantic_database, check_pdf_combined_plagiarism)
