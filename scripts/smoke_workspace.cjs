@@ -18,7 +18,9 @@ async function request(path,options={}){
   const health=await request('/api/health');assert.equal(health.status,200);const coverage=await health.json();assert(coverage.ok);
   assert.equal(coverage.exact_database.collection,process.env.ASLOOB_EXPECT_COLLECTION||'asloob_exact_full');
   if(coverage.exact_database.collection==='asloob_exact_full')assert(coverage.exact_database.points>=45000000,'Expected the full Qdrant corpus');
-  for(const path of ['/','/assets/workspace.js','/assets/workspace.css','/assets/site.js','/assets/site.css'])assert.equal((await request(path)).status,200,path);
+  const page=await request('/');assert.equal(page.status,200);const html=await page.text();assert(html.includes('id="root"'),'Expected the React entry point');
+  const assets=[...html.matchAll(/(?:src|href)="(\/assets\/[^" ]+\.(?:js|css))"/g)].map(match=>match[1]);assert(assets.some(asset=>asset.endsWith('.js')),'Expected compiled React JavaScript');
+  for(const asset of assets)assert.equal((await request(asset)).status,200,asset);
   const file=process.argv[2]||'test_pdfs/asloob_combined_web_test.pdf';
   const data=new FormData();data.append('file',new Blob([fs.readFileSync(file)],{type:'application/pdf'}),file.split(/[\\/]/).pop());
   const response=await request('/api/analyses',{method:'POST',body:data});

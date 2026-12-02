@@ -18,7 +18,8 @@ from fastapi import (
 from fastapi.responses import (
     HTMLResponse,
     JSONResponse,
-    RedirectResponse
+    RedirectResponse,
+    FileResponse
 )
 
 from fastapi.middleware.cors import CORSMiddleware
@@ -43,11 +44,14 @@ BASE_DIR = Path(__file__).resolve().parent
 
 UPLOAD_DIR = BASE_DIR / "uploads"
 
-WEB_DIR = BASE_DIR / "web"
-
-COMBINED_HTML_FILE = WEB_DIR / "workspace.html"
-
-LEGACY_HTML_FILE = WEB_DIR / "index.html"
+FRONTEND_DIR = BASE_DIR / "frontend" / "dist"
+FRONTEND_ASSETS = FRONTEND_DIR / "assets"
+COMBINED_HTML_FILE = FRONTEND_DIR / "index.html"
+FRONTEND_BUILD_MESSAGE = (
+    "The React frontend has not been built. Run npm.cmd --prefix frontend ci "
+    "then npm.cmd --prefix frontend run build, and restart the API. "
+    "On Linux/macOS use npm instead of npm.cmd."
+)
 
 
 SEMANTIC_DIR = BASE_DIR / "data" / "semantic"
@@ -78,7 +82,7 @@ UPLOAD_DIR.mkdir(
 # SETTINGS
 # =========================================================
 
-UI_VERSION = "7.0-accounts"
+UI_VERSION = "8.0-react"
 
 SEMANTIC_VECTOR_COUNT = 100_000
 
@@ -97,13 +101,16 @@ app = FastAPI(
     ),
     version="5.0.0"
 )
-app.mount("/assets", StaticFiles(directory=str(WEB_DIR)), name="assets")
+app.mount("/assets", StaticFiles(directory=str(FRONTEND_ASSETS), check_dir=False), name="assets")
 register_accounts(app)
 
 
 @app.middleware("http")
 async def website_headers(request: Request, call_next):
-    response = await call_next(request)
+    if request.url.path.startswith("/assets/") and not FRONTEND_ASSETS.is_dir():
+        response = JSONResponse({"detail": FRONTEND_BUILD_MESSAGE}, status_code=503)
+    else:
+        response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
     response.headers["X-Frame-Options"] = "DENY"
     response.headers["Referrer-Policy"] = "no-referrer"
@@ -167,8 +174,8 @@ def load_html(path: Path):
     if not path.exists():
 
         raise HTTPException(
-            status_code=500,
-            detail=f"Web page not found: {path}"
+            status_code=503,
+            detail=FRONTEND_BUILD_MESSAGE
         )
 
     return path.read_text(
@@ -182,7 +189,7 @@ def load_html(path: Path):
 #
 # IMPORTANT:
 # http://127.0.0.1:8000
-# now ALWAYS loads combined.html
+# serves the compiled React application
 #
 # =========================================================
 
@@ -198,6 +205,14 @@ def home():
         ),
         headers=NO_CACHE_HEADERS
     )
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon():
+    icon = FRONTEND_DIR / "favicon.svg"
+    if not icon.is_file():
+        raise HTTPException(404, "Website icon not found.")
+    return FileResponse(icon, media_type="image/svg+xml", headers=NO_CACHE_HEADERS)
 
 
 # =========================================================

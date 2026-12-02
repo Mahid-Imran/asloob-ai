@@ -4,6 +4,22 @@ Asloob stores account records, Argon2id password hashes, sessions, verification/
 
 Email/password signup creates an unverified account. The account must verify its email before using document analysis. Reports belong to the signed-in user. A syntactically correct `gmail.com` address does not prove that the mailbox exists or that the person signing up owns it.
 
+## React build and local development
+
+The website is a React application in `frontend/`, compiled by Vite. For local Python startup, install Node.js 24 LTS and run these commands from the project root:
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -LocalApi -DevEmail
+```
+
+The launcher builds the frontend before starting FastAPI, then the complete website is available at `http://127.0.0.1:8000`. Full Docker startup uses the Dockerfile's Node.js build stage, so it does not require a host Node.js installation. The React application uses the existing database-backed account API; this migration does not change stored accounts, credentials, reports, plan requests, or the reference corpus.
+
+For frontend hot reload, keep the API running and start `npm.cmd --prefix frontend run dev` in another terminal. Open `http://127.0.0.1:5173`; the Vite development server proxies `/api` to FastAPI. Development CSRF checks allow that local origin. Default email links and Google OAuth callbacks still use `ASLOOB_PUBLIC_URL` on port 8000, so keep the compiled build available there. Use the same hostname for both ports. On Linux/macOS, use `npm` in place of `npm.cmd`.
+
+Do not run Vite's development server as the public production website. `docker compose build app` compiles React and packages its output with the Python server. FastAPI serves the production HTML and hashed JavaScript/CSS assets from `frontend/dist`.
+
 ## Local email verification with Mailpit
 
 Mailpit captures development messages in a local inbox. It does not deliver them to a real Gmail inbox. Its standard ports are SMTP `1025` and web inbox `8025`. [Mailpit Docker documentation](https://mailpit.axllent.org/docs/install/docker/)
@@ -217,7 +233,7 @@ sudo docker compose logs --tail 100 qdrant
 sudo docker compose build app
 ```
 
-Allow the full collection to finish loading; the [README](../README.md#docker-compose) records a cold start taking several minutes. Building the application image does not import or replace its reference data.
+Allow the full collection to finish loading; the [README](../README.md#docker-compose) records a cold start taking several minutes. Building the application image compiles the React frontend in its Node.js stage and copies the resulting `frontend/dist` into the Python image. It does not import or replace reference data. No host-side npm build is needed for this Docker deployment.
 
 If you have not restored a usable model cache, download the model into the mounted cache with:
 

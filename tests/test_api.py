@@ -38,6 +38,26 @@ def test_ut03_pdf_name_validation():
         assert exc.value.status_code == 400
 
 
+@pytest.mark.parametrize('path', ['/', '/combined'])
+def test_web_routes_serve_react_build(client, monkeypatch, tmp_path, path):
+    index = tmp_path / 'index.html'
+    index.write_text('<!doctype html><div id="root"></div><script type="module" src="/assets/index-example.js"></script>', encoding='utf-8')
+    monkeypatch.setattr(api, 'COMBINED_HTML_FILE', index)
+    response = client.get(path)
+    assert response.status_code == 200
+    assert 'id="root"' in response.text
+    assert 'workspace.js' not in response.text
+    assert response.headers['X-Asloob-UI-Version'] == '8.0-react'
+    assert 'no-store' in response.headers['Cache-Control']
+
+
+def test_missing_react_build_has_setup_guidance(client, monkeypatch, tmp_path):
+    monkeypatch.setattr(api, 'COMBINED_HTML_FILE', tmp_path / 'missing' / 'index.html')
+    response = client.get('/')
+    assert response.status_code == 503
+    assert 'npm.cmd --prefix frontend run build' in response.json()['detail']
+
+
 @pytest.mark.parametrize('delta', [-1,0,1])
 def test_ut03_actual_upload_size_boundary(monkeypatch, tmp_path, delta):
     monkeypatch.setattr(api, 'UPLOAD_DIR', tmp_path)

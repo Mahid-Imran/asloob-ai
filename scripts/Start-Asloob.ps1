@@ -28,6 +28,23 @@ if ($DevEmail) {
     $env:SMTP_PASSWORD = ''
 }
 if ($LocalApi) {
+    $npmCommand = Get-Command npm.cmd -ErrorAction SilentlyContinue
+    if (-not $npmCommand) { $npmCommand = Get-Command npm -ErrorAction SilentlyContinue }
+    if (-not $npmCommand) { throw 'Install Node.js 24 LTS to build the React frontend, or use the Docker startup without -LocalApi.' }
+    $frontendRoot = Join-Path $projectRoot 'frontend'
+    $nodeModules = Join-Path $frontendRoot 'node_modules'
+    $dependencyLock = Join-Path $frontendRoot 'package-lock.json'
+    $installedLock = Join-Path $nodeModules '.package-lock.json'
+    $needsInstall = -not (Test-Path -LiteralPath $installedLock)
+    if (-not $needsInstall) {
+        $needsInstall = (Get-Item -LiteralPath $dependencyLock).LastWriteTimeUtc -gt (Get-Item -LiteralPath $installedLock).LastWriteTimeUtc
+    }
+    if ($needsInstall) {
+        & $npmCommand.Source --prefix $frontendRoot ci
+        if ($LASTEXITCODE -ne 0) { throw 'Could not install the React frontend dependencies.' }
+    }
+    & $npmCommand.Source --prefix $frontendRoot run build
+    if ($LASTEXITCODE -ne 0) { throw 'React frontend build failed. The API has not been started.' }
     & $dockerPath compose up -d qdrant
     if ($LASTEXITCODE -ne 0) { throw 'Could not start the full Qdrant collection. No sample database will be used.' }
     $pythonPath = Join-Path $projectRoot '.runtime/python312/python.exe'

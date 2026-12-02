@@ -77,6 +77,26 @@ def test_signup_csrf_origin_and_verified_access(account_site):
     assert client.get('/api/auth/me').json()['user']['email'] == EMAIL
 
 
+@pytest.mark.parametrize('origin', ['http://127.0.0.1:5173', 'http://localhost:5173'])
+@pytest.mark.parametrize('environment', ['development', 'production'])
+def test_vite_origin_allowed_only_for_development(account_site, origin, environment):
+    monkeypatch = account_site['monkeypatch']
+    public_origin = 'https://asloob.example.com' if environment == 'production' else 'http://testserver'
+    monkeypatch.setenv('ASLOOB_ENV', environment)
+    monkeypatch.setenv('ASLOOB_PUBLIC_URL', public_origin)
+    monkeypatch.setenv('ASLOOB_AUTH_SECRET', 'fixture-' + 'x' * 40)
+    app = FastAPI()
+    accounts.register_accounts(app)
+    with TestClient(app, base_url=public_origin) as client:
+        headers = {**csrf(client), 'Origin': public_origin}
+        body = {'email': 'unknown@example.com'}
+        assert client.post('/api/auth/forgot-password', json=body, headers=headers).status_code == 200
+        response = client.post('/api/auth/forgot-password', json=body, headers={**headers, 'Origin': origin})
+        assert response.status_code == (200 if environment == 'development' else 403)
+        if environment == 'production':
+            assert 'did not originate' in response.json()['detail']
+
+
 def test_password_and_bearer_tokens_are_hashed(account_site):
     client = account_site['client']
     response = signup(client)

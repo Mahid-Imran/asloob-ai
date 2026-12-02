@@ -10,3 +10,6 @@ test_pdfs
 __pycache__
 **/__pycache__
 *.log
+
+frontend/node_modules
+frontend/dist

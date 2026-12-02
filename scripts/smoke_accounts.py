@@ -71,7 +71,12 @@ def main():
     first, other = client(), client()
     assert first.get("/api/auth/config").json()["development"], "Refusing a production account server."
     assert first.get("/api/reports").status_code == 401
-    for asset in ("/", "/assets/site.js", "/assets/site.css", "/assets/workspace.js", "/assets/workspace.css"):
+    page = first.get("/")
+    assert page.status_code == 200
+    assert 'id="root"' in page.text, "Expected the React application entry point."
+    assets = re.findall(r'(?:src|href)="(/assets/[^" ]+\.(?:js|css))"', page.text)
+    assert any(asset.endswith(".js") for asset in assets), "Expected compiled React JavaScript."
+    for asset in assets:
         assert first.get(asset).status_code == 200, asset
     identifier = secrets.token_hex(6)
     address, second_address = f"asloob-qa-{identifier}@example.com", f"asloob-qa-other-{identifier}@example.com"

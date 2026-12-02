@@ -202,7 +202,7 @@ def check_csrf(request: Request):
     origin = request.headers.get("origin")
     allowed = {_origin(public_url())}
     if development():
-        allowed.update({"http://127.0.0.1:8000", "http://localhost:8000", "http://127.0.0.1:8765", "http://localhost:8765"})
+        allowed.update({"http://127.0.0.1:8000", "http://localhost:8000", "http://127.0.0.1:8765", "http://localhost:8765", "http://127.0.0.1:5173", "http://localhost:5173"})
     if origin and _origin(origin) not in allowed:
         raise HTTPException(403, "This request did not originate from the application.")
     header = request.headers.get("x-csrf-token", "")

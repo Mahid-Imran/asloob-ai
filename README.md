@@ -1,8 +1,8 @@
 # Asloob
 
-An Urdu PDF originality website built with FastAPI, Qdrant, and multilingual E5 embeddings.
+An Urdu PDF originality website built with React, Vite, FastAPI, Qdrant, and multilingual E5 embeddings.
 
-The website includes a public home page, features, pricing, signup, login, email verification, password recovery, and optional Google sign-in. Signed-in users have a dashboard, document checker, private report history, account settings, plan/usage screens, and live system diagnostics. Each completed report has sentence filters, source comparisons, and a JSON download. Analysis runs in the background, so navigation does not interrupt a submitted document.
+The React application in `frontend/` includes a public home page, features, pricing, signup, login, email verification, password recovery, and optional Google sign-in. Signed-in users have a dashboard, document checker, private report history, account settings, plan/usage screens, and live system diagnostics. Each completed report has sentence filters, source comparisons, and a JSON download. Analysis runs in the background, so navigation does not interrupt a submitted document.
 
 Accounts and reports persist in SQLite across restarts. Passwords are stored as Argon2id hashes. Analysis and report access require a verified account; changes use session cookies and CSRF protection. See [account, Google, and email setup](docs/ACCOUNT_SETUP.md) before configuring a public website.
 
@@ -26,7 +26,7 @@ Start Docker Desktop with its Linux engine, then run from the project directory:
 powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -DevEmail
 ```
 
-Open **http://127.0.0.1:8000**, create an account, and open **http://127.0.0.1:8025** for its verification email. Follow the link before uploading a document. Mailpit captures local messages; it does not send email to real Gmail inboxes. The first build installs the CPU Python dependencies. An existing Hugging Face model cache is mounted automatically by the launcher.
+Open **http://127.0.0.1:8000**, create an account, and open **http://127.0.0.1:8025** for its verification email. Follow the link before uploading a document. Mailpit captures local messages; it does not send email to real Gmail inboxes. The Docker build compiles the React application in a Node.js stage, then installs the CPU Python dependencies in the Python application image. An existing Hugging Face model cache is mounted automatically by the launcher.
 
 To use an existing local Python environment with Qdrant in Docker, avoiding an application image download:
 
@@ -34,9 +34,32 @@ To use an existing local Python environment with Qdrant in Docker, avoiding an a
 powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -LocalApi -DevEmail
 ```
 
-This starts Qdrant with the existing full database volume and the same FastAPI application on port 8000. The API connects to `http://127.0.0.1:6333` and the `asloob_exact_full` collection. No sample collection is imported or selected automatically.
+This builds the React frontend with your local Node.js installation, starts Qdrant with the existing full database volume, and serves the compiled application through FastAPI on port 8000. Install Node.js 24 LTS before using `-LocalApi`; the full Docker startup builds the frontend inside its Node.js stage instead. The API connects to `http://127.0.0.1:6333` and the `asloob_exact_full` collection. No sample collection is imported or selected automatically.
 
 The application-image build downloads CPU dependencies and can take time. The Dockerfile uses longer timeouts and resumable-download retries; local API startup is available without that application image. The account website can be used while Qdrant loads; document analysis waits until its dependencies are ready.
+
+## React frontend development
+
+`frontend/src/` contains React components, routed pages, account state, and the API client. Vite compiles these files into `frontend/dist/`; FastAPI serves that compiled application and its hashed assets. React Router handles navigation, and the shared account context connects every screen to the API. Hash routing preserves existing emailed verification/reset links, and authenticated requests use FastAPI's session and CSRF protections.
+
+From the repository root on Windows:
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run build
+```
+
+The local launcher runs the build before starting the API and installs missing or updated locked dependencies. After a frontend edit, rebuild and refresh the browser; hashed asset names prevent stale JavaScript. An API started without a frontend build returns an actionable `503` page rather than silently serving the old UI.
+
+For hot reload, keep the Python API running on port 8000 and use a second terminal:
+
+```powershell
+npm.cmd --prefix frontend run dev
+```
+
+Open **http://127.0.0.1:5173**. Vite proxies `/api` to the real backend on port 8000; it does not fabricate account or report data. Use the same hostname throughout a session. Default verification links and Google callbacks return to port 8000, where the compiled application remains available. On Linux/macOS, replace `npm.cmd` with `npm`.
+
+The production application uses `npm run build`, not the Vite development server. The multi-stage Dockerfile compiles React and copies only the build into the Python image. `frontend/node_modules` and `frontend/dist` are generated outputs excluded from the source repository.
 
 ## Accounts and plans
 
@@ -122,18 +145,21 @@ With Python 3.12 installed:
 ```sh
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1
+npm --prefix frontend ci
+npm --prefix frontend run build
+.venv/Scripts/python -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1 --no-access-log
 ```
 
-Set `QDRANT_URL` and `QDRANT_COLLECTION` for the desired database. Local Python loads existing `.env` configuration; Compose passes configuration explicitly. Start Mailpit separately with `docker compose --profile mail up -d mailpit` when using local email settings. `node scripts/preview.cjs` optionally serves the same UI on port 8765 and proxies every API request to the real application on port 8000; use port 8000 for verification links and Google sign-in with the default public URL.
+Set `QDRANT_URL` and `QDRANT_COLLECTION` for the desired database. Local Python loads existing `.env` configuration; Compose passes configuration explicitly. Start Mailpit separately with `docker compose --profile mail up -d mailpit` when using local email settings. `node scripts/preview.cjs` optionally serves the same compiled React build on port 8765 and proxies every API request to the real application on port 8000; use port 8000 for verification links and Google sign-in with the default public URL.
 
 ## Verification
 
+Use `npm.cmd` instead of `npm` in Windows PowerShell if execution policy blocks `npm.ps1`.
+
 ```sh
-node --check web/workspace.js
-node --check web/site.js
-node scripts/test_site.cjs
-node scripts/test_workspace.cjs
+npm --prefix frontend ci
+npm --prefix frontend test
+npm --prefix frontend run build
 python -m pip install -r requirements-test.txt
 python -m pytest tests
 python scripts/verify_full_collection.py --wait-seconds 900
