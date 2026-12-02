@@ -138,13 +138,6 @@ export function Icon({ name, size = 20, strokeWidth = 1.7, ...props }) {
     />
   );
 }
-export function Button({ children, className = "", variant = "", ...props }) {
-  return (
-    <button className={`button ${variant} ${className}`} {...props}>
-      {children}
-    </button>
-  );
-}
 export function PageHeading({ title, description, action, eyebrow }) {
   return (
     <div className="page-heading">

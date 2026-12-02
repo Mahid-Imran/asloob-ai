@@ -1,26 +1,47 @@
-# ASLOOB AI Phase I — automated verification
+# Automated verification
 
-Prepared against main commit f800e735c399bbcc442b6bacc9b620e21b3c08e4 and SRS v1.7, Section 5.2, Table 19. The tests call the existing production modules and use small generated fixtures and mocks for external services. No real Qdrant collection is modified, no full corpus is imported, and the E5 model is not downloaded by these tests. They do not prove model accuracy or actual live database performance.
-
-## Run from repository root (PowerShell)
+Run the current backend suite from the repository root:
 
 ```powershell
 python -m pip install -r requirements-test.txt
-New-Item -ItemType Directory -Force test_results | Out-Null
-python -m pytest tests -v --junitxml=test_results/phase1-pytest.xml | Tee-Object test_results/phase1-pytest.txt
+python -m pytest
 ```
 
-Use the existing project's virtual environment. Run only `tests`, not the legacy scripts directory; old scripts can depend on local data. Review the actual output and record the tested commit, date, Python version, and any failures. No pass count has been asserted by the author of this package.
+`pytest.ini` limits default discovery to `tests/`. The suite uses temporary files/databases and mocked external services; it does not import the full corpus, modify the running Qdrant collection, or download the embedding model. Set `ASLOOB_WORKSPACE` to a disposable directory if running tests beside a live local application.
 
-## SRS mapping
+## Backend coverage
 
-| Test IDs | File | Coverage boundary |
-|---|---|---|
-| UT02, UT05, UT06, UT07, UT08 | test_preprocessing.py | UT02 covers sentence validation, not direct text submission API. |
-| UT04, UT07 | test_pdf_and_corpus.py | Real machine-readable PDF, mocked Urdu extraction contract, generated Parquet and temporary checkpoint; live Urdu extraction still requires real Urdu fixture. |
-| UT09, UT16, NFR03 | test_database_and_exact.py | Mock Qdrant retrieval, backend source metadata and simulated failure; not live restart or UI. |
-| UT10, UT11, UT12, UT13 | test_semantic.py | Mock embedding generation, local NumPy retrieval and threshold config. No Qdrant vector index or real model accuracy. |
-| UT13, UT14, UT15, UT16, NFR03 | test_combined.py | Threshold decisions, exact-first processing, percentages and source metadata with mocked dependencies. |
-| UT03, UT23 | test_api.py | PDF filename/size and FastAPI response/cleanup; DOCX unsupported. |
+| File | Coverage |
+| --- | --- |
+| `test_accounts.py` | Password hashing, verification/reset tokens, sessions, CSRF, Google identity claims, profile validation, plan requests, atomic quota limits, recovery, and development/production origins. |
+| `test_api.py` | React entry/build errors, PDF validation, authenticated analysis endpoints, usage reservation/release, and temporary-file cleanup. |
+| `test_workspace_api.py` | Private report ownership, background jobs, report deletion, queue limits, scoring normalization, and startup recovery. |
+| `test_preprocessing.py` | Urdu normalization, sentence validation, exact hashes, and word counts. |
+| `test_pdf_and_corpus.py` | PDF extraction, generated Parquet fixtures, corpus reading, and temporary checkpoint behavior. |
+| `test_database_and_exact.py` | Qdrant retrieval contracts, source metadata, exact matching, and simulated connection failures. |
+| `test_semantic.py` | Embedding contracts, NumPy retrieval, metadata, and threshold configuration. |
+| `test_combined.py` | Exact-first processing, separate semantic results, scoring, and evidence metadata. |
 
-Remaining UT01, UT17–UT22 and UT24 are planned and must be implemented against real corresponding modules. Tests for direct text submission, actual Urdu PDF fidelity, DOCX, full semantic Qdrant index, real model performance, UI source rendering and independent benchmark evaluation remain necessary. Mock successes are not formal acceptance evidence.
+## React coverage
+
+```powershell
+npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend test
+npm.cmd --prefix frontend run build
+```
+
+The tests in `frontend/src/` cover route guards, session/CSRF transport, authentication forms, email verification, password recovery, private report rendering, PDF selection/submission, usage limits, safe source links, deletion, and unpaid plan requests. On Linux/macOS use `npm` in place of `npm.cmd`.
+
+## Live checks
+
+With the development API, full Qdrant collection, model assets, and Mailpit already running:
+
+```powershell
+python scripts/smoke_accounts.py --analysis
+```
+
+This opt-in check creates local test accounts, verifies captured emails, uploads a real PDF, checks report isolation and usage, and exercises password recovery. It prints no passwords or email tokens. It consumes a real successful analysis from the generated account's allowance.
+
+`node scripts/smoke_workspace.cjs` can instead use an existing verified test account supplied through `ASLOOB_TEST_EMAIL` and `ASLOOB_TEST_PASSWORD`. See the [project verification instructions](../README.md#verification).
+
+Mocked tests do not establish model accuracy, benchmark performance, real Google-project configuration, SMTP deliverability, or deployed-site readiness. Validate those using the actual configured services and representative Urdu documents.

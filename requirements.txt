@@ -1,6 +1,5 @@
 qdrant-client
 pymupdf
-duckdb
 pandas
 pyarrow
 python-dotenv

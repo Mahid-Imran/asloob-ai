@@ -117,7 +117,7 @@ For local Python, after installing dependencies, use `python scripts/cache_model
 
 The import and preparation source is included. Supply the CulturaX Urdu Parquet files under `data/raw/CulturaX_Urdu/ur` before running it. The full import requires all four `ur_part_00000.parquet` through `ur_part_00003.parquet` files and an initialized Qdrant collection; review `scripts/create_full_collection.py` before creating a new collection. Importing the corpus is a long-running data operation and is not performed at application startup.
 
-For an empty database, set `FULL_IMPORT_CHECKPOINT` to a new checkpoint path. The example configuration uses `data/checkpoints/new_full_import_checkpoint.json`. The progress files committed under `data/checkpoints/` describe an earlier partial import and must not be used to skip rows in a new empty database. Resume a checkpoint only with the matching database.
+For an empty database, set `FULL_IMPORT_CHECKPOINT` to a new checkpoint path. The example configuration uses `data/checkpoints/new_full_import_checkpoint.json`. Import checkpoints are local runtime state, excluded from Git. Preserve and back them up with their matching Qdrant database; a checkpoint from another database must not be used to skip rows in a fresh import.
 
 From the repository root, the relevant commands are:
 
@@ -128,7 +128,7 @@ python scripts/cache_model.py
 python -m scripts.generate_semantic_embeddings
 ```
 
-The semantic preparation step creates `semantic_sample_100k.jsonl`; embedding generation creates the corresponding `semantic_vectors_100k.npy`. Keep the metadata and vector files together. `semantic_threshold.json` is included in the source.
+The semantic preparation step creates `semantic_sample_100k.jsonl`; embedding generation creates the corresponding `semantic_vectors_100k.npy`. Keep the metadata and vector files together. Its local `embedding_checkpoint.json` is also excluded from Git and must match those files when resuming. A missing checkpoint starts a fresh generation. `semantic_threshold.json` is runtime configuration and is included in the source; generated calibration results and reports are excluded.
 
 `scripts/seed_workspace.py` is an optional utility for a separate 100,000-record test collection on port 6335. It is included for completeness and is not used by the normal application or full-database startup. It does not replace the full collection.
 
@@ -178,3 +178,16 @@ The document smoke test signs in, supplies session cookies and CSRF tokens, crea
 `GET /api/live` checks application liveness. `GET /api/health` checks the indexed Qdrant collection, semantic files, and locally cached model. Authenticated, verified users can call `POST /api/analyses` with a PDF to receive a job ID; `GET /api/reports/{id}` exposes only that user's progress and completed report. Uploads and report deletion require the session's CSRF token. Jobs interrupted by a restart are marked failed with a retry message. The legacy `/api/check-exact` and `/api/check-plagiarism` routes also require verified authentication and CSRF protection.
 
 Uploads must be valid PDFs up to 25 MB. Scanned PDFs need OCR first. Similarity is evidence for human review, not a determination of misconduct.
+
+## Repository layout
+
+| Location | Contents |
+| --- | --- |
+| `frontend/` | React components, styles, routing, API client, component tests, and locked build dependencies. |
+| `app.py`, `src/` | FastAPI application, accounts, private reports, scoring, extraction, and corpus/model support. |
+| `tests/` | Automated Python verification; plain `pytest` is configured to discover this suite. |
+| `scripts/` | Supported launch, rebuild, calibration, and verification tools; see the [tool guide](scripts/README.md). |
+| `data/semantic/semantic_threshold.json` | Versioned semantic threshold configuration. Other datasets, reports, and checkpoints are generated local assets. |
+| `docs/` | Email, Google sign-in, subscription, and production-hosting setup. |
+
+Editor preferences, local environments, compiled output, credentials, databases, and generated reports/checkpoints are excluded from Git. The repository contains the source and test fixtures needed to build the current application; reference data and model assets are supplied separately. Historical one-off debug/import scripts remain available in Git history.

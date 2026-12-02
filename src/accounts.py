@@ -6,9 +6,7 @@ Paid plan requests never activate paid access while payments are disconnected.
 import base64
 import hashlib
 import hmac
-import json
 import os
-import re
 import secrets
 import smtplib
 import sqlite3
