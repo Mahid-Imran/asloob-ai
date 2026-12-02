@@ -11,8 +11,23 @@ def client(monkeypatch, tmp_path):
     monkeypatch.setattr(api, 'UPLOAD_DIR', tmp_path)
     monkeypatch.setattr(api, 'check_qdrant_connection', lambda: {'ok': True, 'points': 3})
     monkeypatch.setattr(api, 'require_semantic_database', lambda: None)
-    monkeypatch.setattr(api, 'check_pdf_combined_plagiarism', lambda _: {'success': True, 'summary': {'overall_plagiarism_percentage': 0}, 'results': []})
-    return TestClient(api.app)
+    monkeypatch.setattr(api, 'check_pdf_combined_plagiarism', lambda _: {'success': True, 'summary': {'total_sentences': 1, 'overall_plagiarism_percentage': 0}, 'results': []})
+    monkeypatch.setattr(api, 'check_pdf_exact_plagiarism', lambda _: {'summary': {'total_sentences': 1, 'overall_plagiarism_percentage': 0}, 'results': []})
+    monkeypatch.setattr(api, 'check_csrf', Mock())
+    monkeypatch.setattr(api, 'reserve_usage', Mock())
+    monkeypatch.setattr(api, 'finish_usage', Mock())
+    identity = {'id': 'owner-1', 'email': 'owner@example.com', 'email_verified': True}
+    previous_override = api.app.dependency_overrides.get(api.require_verified_user)
+    api.app.dependency_overrides[api.require_verified_user] = lambda: identity
+    test_client = TestClient(api.app)
+    try:
+        yield test_client
+    finally:
+        test_client.close()
+        if previous_override is None:
+            api.app.dependency_overrides.pop(api.require_verified_user, None)
+        else:
+            api.app.dependency_overrides[api.require_verified_user] = previous_override
 
 
 def test_ut03_pdf_name_validation():
@@ -70,4 +85,56 @@ def test_ut23_processing_failure_cleanup(client, monkeypatch, tmp_path):
     r = client.post('/api/check-plagiarism', files={'file': ('fixture.pdf', b'%PDF-fixture', 'application/pdf')})
     assert r.status_code == 500
     assert 'checker error' in r.json()['detail'].lower()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('endpoint', ['/api/check-exact', '/api/check-plagiarism'])
+def test_legacy_analysis_requires_verified_session(client, endpoint, tmp_path):
+    api.app.dependency_overrides.pop(api.require_verified_user)
+    response = client.post(endpoint, files={'file': ('fixture.pdf', b'%PDF-fixture', 'application/pdf')})
+    assert response.status_code == 401
+    api.check_csrf.assert_not_called()
+    api.reserve_usage.assert_not_called()
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize('endpoint', ['/api/check-exact', '/api/check-plagiarism'])
+def test_legacy_analysis_reserves_and_completes_usage(client, endpoint, tmp_path):
+    response = client.post(endpoint, files={'file': ('fixture.pdf', b'%PDF-fixture', 'application/pdf')})
+    assert response.status_code == 200
+    api.check_csrf.assert_called_once()
+    api.reserve_usage.assert_called_once()
+    owner_id, job_id, size = api.reserve_usage.call_args.args
+    assert owner_id == 'owner-1'
+    assert size == len(b'%PDF-fixture')
+    api.finish_usage.assert_called_once_with(job_id, succeeded=True)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(('endpoint', 'checker'), [
+    ('/api/check-exact', 'check_pdf_exact_plagiarism'),
+    ('/api/check-plagiarism', 'check_pdf_combined_plagiarism'),
+])
+def test_legacy_analysis_failure_releases_usage(client, monkeypatch, endpoint, checker, tmp_path):
+    monkeypatch.setattr(api, checker, Mock(side_effect=RuntimeError('fixture error')))
+    response = client.post(endpoint, files={'file': ('fixture.pdf', b'%PDF-fixture', 'application/pdf')})
+    assert response.status_code == 500
+    api.reserve_usage.assert_called_once()
+    job_id = api.reserve_usage.call_args.args[1]
+    api.finish_usage.assert_called_once_with(job_id, succeeded=False)
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize(('endpoint', 'checker'), [
+    ('/api/check-exact', 'check_pdf_exact_plagiarism'),
+    ('/api/check-plagiarism', 'check_pdf_combined_plagiarism'),
+])
+def test_empty_legacy_analysis_releases_usage(client, monkeypatch, endpoint, checker, tmp_path):
+    monkeypatch.setattr(api, checker, lambda _: {'summary': {'total_sentences': 0}, 'results': []})
+    response = client.post(endpoint, files={'file': ('empty.pdf', b'%PDF-fixture', 'application/pdf')})
+    assert response.status_code == 400
+    assert 'Urdu sentences' in response.json()['detail']
+    api.reserve_usage.assert_called_once()
+    job_id = api.reserve_usage.call_args.args[1]
+    api.finish_usage.assert_called_once_with(job_id, succeeded=False)
     assert not list(tmp_path.iterdir())

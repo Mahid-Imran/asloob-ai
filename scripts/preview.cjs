@@ -2,7 +2,7 @@
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
-const files = {'/':'workspace.html','/assets/workspace.css':'workspace.css','/assets/workspace.js':'workspace.js'};
+const files = {'/':'workspace.html','/assets/workspace.css':'workspace.css','/assets/workspace.js':'workspace.js','/assets/site.css':'site.css','/assets/site.js':'site.js'};
 http.createServer((req,res)=>{
   if(req.url.startsWith('/api/')){
     const upstream=http.request({hostname:'127.0.0.1',port:8000,path:req.url,method:req.method,headers:req.headers},response=>{

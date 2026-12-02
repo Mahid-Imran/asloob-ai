@@ -1,6 +1,7 @@
 /* Asloob workspace. All records and analysis results come from the local API. */
 'use strict';
-const state = {health:null, reports:[], report:null, file:null, busy:false, filter:'all', query:'', status:'all'};
+const state = {health:null, reports:[], report:null, billing:null, file:null, busy:false, filter:'all', query:'', status:'all'};
+const site = window.AsloobSite;
 const app = document.getElementById('app');
 let pollTimer, routeVersion=0, healthBusy=false;
 const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -9,15 +10,11 @@ const percent = value => `${Number(Number(value || 0).toFixed(2))}%`;
 const exactSimilarity = summary => summary.exact_plagiarism_percentage ?? (summary.total_words > 0 ? Number(summary.exact_words || 0) / summary.total_words * 100 : 0);
 const date = value => new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const safeURL = value => {try {const u=new URL(value);return ['http:','https:'].includes(u.protocol)?u.href:'';}catch{return '';}};
-const route = () => location.hash.slice(1).split('/').filter(Boolean);
+const route = () => {const [path,query='']=location.hash.slice(1).split('?');const parts=path.split('/').filter(Boolean);parts.params=new URLSearchParams(query);return parts;};
 const badge = status => `<span class="badge ${escapeHTML(status)}">${escapeHTML(({completed:'Completed',failed:'Needs attention',running:'Analyzing',queued:'Queued'})[status] || status)}</span>`;
 
 async function api(path, options={}) {
-  const response = await fetch(path,{cache:'no-store',...options});
-  let data;
-  try {data=await response.json();} catch {throw new Error('The server returned an unreadable response. Check System status.');}
-  if (!response.ok) throw new Error(typeof data.detail==='string'?data.detail:'The request could not be completed. Please try again.');
-  return data;
+  return site.request(path,options);
 }
 function notify(text) {
   const toast=document.getElementById('toast');toast.textContent=text;toast.hidden=false;
@@ -29,11 +26,11 @@ function empty(message='Your first report starts here.', sub='Upload an Urdu doc
   return `<div class="empty"><div class="empty-icon" aria-hidden="true">▤</div><h3>${message}</h3><p>${sub}</p><a class="button small" href="#checker">Check a document</a></div>`;
 }
 async function refreshHealth() {
+  if(!site.user?.email_verified)return;
   if(healthBusy)return;
   healthBusy=true;
   try {
-    const res=await fetch('/api/health',{cache:'no-store',signal:AbortSignal.timeout(20000)});
-    state.health=await res.json();
+    state.health=await api('/api/health',{signal:AbortSignal.timeout(20000)});
     if(!('exact_database' in state.health))throw Error('Backend unavailable');
   } catch {state.health={ok:false,offline:true};}
   finally {healthBusy=false;}
@@ -41,17 +38,27 @@ async function refreshHealth() {
   document.getElementById('health-dot').className=`status-dot ${h.offline?'offline':h.ok?'':'pending'}`;
   document.getElementById('health-label').textContent=h.offline?'Backend offline':h.ok?'All systems operational':'Setup needs attention';
 }
-async function refreshReports(){const data=await api('/api/reports');state.reports=data.reports;document.getElementById('report-count').textContent=data.reports.length;}
+async function refreshReports(){const owner=site.user?.id,data=await api('/api/reports');if(owner!==site.user?.id)return;state.reports=data.reports;document.getElementById('report-count').textContent=data.reports.length;}
+async function refreshBilling(){const owner=site.user?.id,data=await api('/api/billing');if(owner===site.user?.id)state.billing=data;}
+function usageCard(){
+  const b=state.billing;if(!b)return '';
+  return `<section class="panel usage-panel"><div><div class="section-label">${escapeHTML(b.plan.name)} plan</div><h3>${number(b.usage.used)} of ${number(b.usage.limit)} monthly analyses used</h3><p>${number(b.usage.remaining)} remaining · Renews ${escapeHTML(new Date(b.usage.period_end).toLocaleDateString())}</p></div><a class="button secondary small" href="#billing">Manage plan</a></section>`;
+}
+async function removeReport(id){
+  if(!window.confirm('Delete this saved report? This cannot be undone.'))return;
+  try{await api('/api/reports/'+encodeURIComponent(id),{method:'DELETE'});await refreshReports();notify('Report deleted.');if(route()[0]==='dashboard')dashboard();else filteredReports();}
+  catch(error){notify(error.message);}
+}
 function reportTable(items){
   if(!items.length)return empty();
-  return `<div class="table-scroll"><table><thead><tr><th>Document</th><th>Similarity (exact)</th><th>Semantic (separate)</th><th>Status</th><th><span class="muted">Report</span></th></tr></thead><tbody>${items.map(r=>`<tr><td><div class="doc-cell"><div class="file-icon" aria-hidden="true">PDF</div><div><div class="file-title" title="${escapeHTML(r.file_name)}">${escapeHTML(r.file_name)}</div><div class="file-date">${escapeHTML(date(r.created_at))}</div></div></div></td><td>${r.summary?`<strong>${percent(exactSimilarity(r.summary))}</strong>`:'—'}</td><td>${r.summary?percent(r.summary.semantic_plagiarism_percentage):'—'}</td><td>${badge(r.status)}</td><td><a class="text-link" href="#report/${encodeURIComponent(r.id)}">${r.status==='completed'?'View report':'View status'}</a></td></tr>`).join('')}</tbody></table></div>`;
+  return `<div class="table-scroll"><table><thead><tr><th>Document</th><th>Similarity (exact)</th><th>Semantic (separate)</th><th>Status</th><th><span class="muted">Report</span></th></tr></thead><tbody>${items.map(r=>`<tr><td><div class="doc-cell"><div class="file-icon" aria-hidden="true">PDF</div><div><div class="file-title" title="${escapeHTML(r.file_name)}">${escapeHTML(r.file_name)}</div><div class="file-date">${escapeHTML(date(r.created_at))}</div></div></div></td><td>${r.summary?`<strong>${percent(exactSimilarity(r.summary))}</strong>`:'—'}</td><td>${r.summary?percent(r.summary.semantic_plagiarism_percentage):'—'}</td><td>${badge(r.status)}</td><td><a class="text-link" href="#report/${encodeURIComponent(r.id)}">${r.status==='completed'?'View report':'View status'}</a>${['completed','failed'].includes(r.status)?` <button class="text-link report-delete" data-delete-report="${escapeHTML(r.id)}" aria-label="Delete ${escapeHTML(r.file_name)}">Delete</button>`:''}</td></tr>`).join('')}</tbody></table></div>`;
 }
 function dashboard(){
   const completed=state.reports.filter(r=>r.status==='completed');
   const avg=completed.length?completed.reduce((s,r)=>s+Number(exactSimilarity(r.summary)),0)/completed.length:null;
   const sentences=completed.reduce((s,r)=>s+Number(r.summary.total_sentences||0),0);
   const pending=state.reports.filter(r=>['running','queued'].includes(r.status)).length;
-  app.innerHTML=title('A fresh perspective on your writing.','Your documents, insights, and originality reports in one place.',newButton())+`
+  app.innerHTML=title(`Welcome, ${escapeHTML(site.user?.name || 'writer')}.`,'Your private documents, insights, and originality reports in one place.',newButton())+usageCard()+`
   <section class="hero-panel"><div class="hero-content"><div class="eyebrow">Every word has a story</div><h2>Make sure yours<br>is originally yours.</h2><p>Look beyond matching words. Discover exact copies and similar meanings across the Urdu reference collection.</p><a class="button" href="#checker">Check a document</a></div><div class="hero-art" aria-hidden="true"><div class="paper-art"><div class="urdu-art" lang="ur">آپ کے الفاظ</div><div class="paper-line"></div><div class="paper-line short"></div><div class="paper-line"></div><div class="paper-line short"></div></div><div class="verified">✓ &nbsp; A clearer view of originality<span>Built around the Urdu language</span></div></div></section>
   <div class="metrics">${[['Documents analyzed',number(completed.length),'Completed in this workspace','▤'],['Average exact similarity',avg===null?'—':percent(avg),'Across completed reports','◔'],['Sentences reviewed',number(sentences),'Exact + semantic analysis','≡'],['In progress',number(pending),'Queued or currently analyzing','◷']].map(([label,value,sub,icon])=>`<div class="metric"><div class="metric-top">${label}<span class="metric-icon" aria-hidden="true">${icon}</span></div><div class="metric-value">${value}</div><div class="metric-sub">${sub}</div></div>`).join('')}</div>
   <div class="columns"><section class="panel"><div class="panel-head"><h2>Recent documents</h2><a class="text-link" href="#reports">View all reports</a></div>${reportTable(state.reports.slice(0,5))}</section><aside class="side-panels"><section class="panel"><h2>A deeper kind of check</h2><div class="insight"><h3><span aria-hidden="true">≡</span>Exact matching</h3><p>Find text copied word for word.</p></div><div class="insight"><h3><span aria-hidden="true">✧</span>Semantic understanding</h3><p>Discover similar ideas in different words.</p></div><div class="insight"><h3><span aria-hidden="true">✓</span>Sources you can review</h3><p>Compare passages and follow available links.</p></div></section><section class="panel tinted"><div class="section-label">A note on similarity</div><h3 style="margin-top:12px">Context makes the difference.</h3><p>Quotations and shared expressions can match too. Use your report as evidence for a thoughtful review.</p></section></aside></div>`;
@@ -62,7 +69,7 @@ function availability(){
   return `<div class="alert">${state.health.offline?'The analysis server is offline.':'The analysis service needs attention before documents can be checked.'} <a href="#system">See service details</a>.</div>`;
 }
 function checker(){
-  app.innerHTML=title('New analysis','A closer look at your Urdu writing.')+`<div class="checker-columns"><section class="panel"><div class="panel-head"><div><h2>Upload your document</h2><span class="subtitle">Start with a text-based Urdu PDF.</span></div><span class="badge completed">Exact + Semantic</span></div>${availability()}<label class="dropzone" id="dropzone"><span class="upload-symbol" aria-hidden="true">⇧</span><strong>Drop your PDF here or <span>browse files</span></strong><p>PDF documents only · Maximum 25 MB</p><input id="document-file" type="file" accept=".pdf,application/pdf" aria-label="Choose an Urdu PDF" ${state.busy?'disabled':''}></label><div class="selection"><span id="selected-file" role="status">${state.file?escapeHTML(state.file.name)+' · '+(state.file.size/1048576).toFixed(2)+' MB':'No document selected'}</span><button class="button secondary small" id="remove-file" ${!state.file||state.busy?'hidden':''}>Remove</button></div><div id="upload-error" role="alert"></div><button class="button full" id="analyze-button" ${!state.file||state.busy||!state.health?.ok?'disabled':''}>${state.busy?'Uploading document…':'Analyze document'}</button><p class="microcopy">PDF uploads are removed after analysis. Reports stay in your local workspace.</p></section><aside><section class="panel"><h2>What happens next</h2>${[['1','We read your document','Urdu sentences are extracted and normalized.'],['2','We look for matches','Exact matches first, then meaning-based similarities.'],['3','You explore the evidence','Review sentence comparisons, sources, and your report.']].map(([n,t,d])=>`<div class="status-step"><span class="step-mark">${n}</span><div><h3>${t}</h3><p>${d}</p></div></div>`).join('')}</section><section class="panel tinted"><h3>For the best results</h3><p>Use a PDF with selectable Urdu text. Scanned images need OCR before uploading. Very short or mixed-language passages may be excluded.</p></section></aside></div>`;
+  app.innerHTML=title('New analysis','A closer look at your Urdu writing.')+usageCard()+`<div class="checker-columns"><section class="panel"><div class="panel-head"><div><h2>Upload your document</h2><span class="subtitle">Start with a text-based Urdu PDF.</span></div><span class="badge completed">Exact + Semantic</span></div>${availability()}<label class="dropzone" id="dropzone"><span class="upload-symbol" aria-hidden="true">⇧</span><strong>Drop your PDF here or <span>browse files</span></strong><p>PDF documents only · Maximum 25 MB</p><input id="document-file" type="file" accept=".pdf,application/pdf" aria-label="Choose an Urdu PDF" ${state.busy?'disabled':''}></label><div class="selection"><span id="selected-file" role="status">${state.file?escapeHTML(state.file.name)+' · '+(state.file.size/1048576).toFixed(2)+' MB':'No document selected'}</span><button class="button secondary small" id="remove-file" ${!state.file||state.busy?'hidden':''}>Remove</button></div><div id="upload-error" role="alert"></div><button class="button full" id="analyze-button" ${!state.file||state.busy||!state.health?.ok||state.billing?.usage.remaining===0?'disabled':''}>${state.busy?'Uploading document…':'Analyze document'}</button><p class="microcopy">PDF uploads are removed after analysis. Saved reports are private to your account.</p></section><aside><section class="panel"><h2>What happens next</h2>${[['1','We read your document','Urdu sentences are extracted and normalized.'],['2','We look for matches','Exact matches first, then meaning-based similarities.'],['3','You explore the evidence','Review sentence comparisons, sources, and your report.']].map(([n,t,d])=>`<div class="status-step"><span class="step-mark">${n}</span><div><h3>${t}</h3><p>${d}</p></div></div>`).join('')}</section><section class="panel tinted"><h3>For the best results</h3><p>Use a PDF with selectable Urdu text. Scanned images need OCR before uploading. Very short or mixed-language passages may be excluded.</p></section></aside></div>`;
   const input=document.getElementById('document-file');
   const select=file=>{
     const error=document.getElementById('upload-error');
@@ -79,17 +86,17 @@ function checker(){
   document.getElementById('analyze-button').onclick=submit;
 }
 async function submit(){
-  if(!state.file||state.busy)return;
+  if(!state.file||state.busy||state.billing?.usage.remaining===0)return;
   state.busy=true;checker();
   try{
     const data=new FormData();data.append('file',state.file);
     const job=await api('/api/analyses',{method:'POST',body:data});
-    state.file=null;location.hash=`report/${job.id}`;
+    state.file=null;await refreshBilling();location.hash=`report/${job.id}`;
   }catch(error){const box=document.getElementById('upload-error');if(box)box.innerHTML=`<div class="alert error">${escapeHTML(error.message)}</div>`;notify(error.message);}
-  finally{state.busy=false;const button=document.getElementById('analyze-button');if(button){button.disabled=!state.file||!state.health?.ok;button.textContent='Analyze document';document.getElementById('document-file').disabled=false;document.getElementById('remove-file').hidden=!state.file;}}
+  finally{state.busy=false;const button=document.getElementById('analyze-button');if(button){button.disabled=!state.file||!state.health?.ok||state.billing?.usage.remaining===0;button.textContent='Analyze document';document.getElementById('document-file').disabled=false;document.getElementById('remove-file').hidden=!state.file;}}
 }
 function reports(){
-  app.innerHTML=title('My reports','Your analysis history, saved in this local workspace.',newButton())+`<section class="panel"><div class="toolbar"><input class="search" id="report-search" type="search" placeholder="Search documents…" aria-label="Search documents" value="${escapeHTML(state.query)}"><select id="report-status" aria-label="Filter reports by status"><option value="all">All statuses</option><option value="completed">Completed</option><option value="running">In progress</option><option value="failed">Needs attention</option></select></div><div id="report-list"></div></section>`;
+  app.innerHTML=title('My reports','Your private analysis history, saved to your account.',newButton())+`<section class="panel"><div class="toolbar"><input class="search" id="report-search" type="search" placeholder="Search documents…" aria-label="Search documents" value="${escapeHTML(state.query)}"><select id="report-status" aria-label="Filter reports by status"><option value="all">All statuses</option><option value="completed">Completed</option><option value="running">In progress</option><option value="failed">Needs attention</option></select></div><div id="report-list"></div></section>`;
   document.getElementById('report-status').value=state.status;
   document.getElementById('report-search').oninput=e=>{state.query=e.target.value;filteredReports();};
   document.getElementById('report-status').onchange=e=>{state.status=e.target.value;filteredReports();};
@@ -134,29 +141,50 @@ function system(){
   <div class="panel" style="margin-top:24px"><div class="panel-head"><h2>${h.ok?'Your workspace is connected.':'Connection checklist'}</h2><span class="section-label">Docker + FastAPI + Qdrant</span></div>${h.ok?'<div class="alert success">Analysis services are ready. You can upload a document from New analysis.</div>':'<div class="alert">Service availability comes from live checks. Review the details below before starting an analysis.</div>'}<ol class="setup-list"><li><strong>Start the application container.</strong> The application connects to the configured Qdrant URL on the Docker network.</li><li><strong>Keep the reference collection available.</strong> The full asloob_exact_full collection is mounted from the existing database volume. No sample fallback is used.</li><li><strong>Provide the semantic files and model.</strong> The semantic index is separate from the full Qdrant exact collection. Its reference count is shown above.</li></ol><details><summary>Connection details</summary><p class="technical">${escapeHTML(exact.message||'No database response received.')}</p><pre class="code">docker compose up -d --build app</pre><p class="technical">Semantic files: semantic_vectors_100k.npy · semantic_sample_100k.jsonl · semantic_threshold.json</p></details></div>`;
   document.getElementById('refresh-system').onclick=async()=>{const b=document.getElementById('refresh-system');b.disabled=true;b.textContent='Checking…';await refreshHealth();if(route()[0]==='system')system();};
 }
+const publicPages = new Set(['home','features','pricing','login','signup','verify-email','forgot-password','reset-password','help']);
+const accountPages = new Set(['account','billing','checkout']);
 async function renderRoute(){
   const version=++routeVersion;clearTimeout(pollTimer);
-  const [page='dashboard',id]=route();
-  const name=({dashboard:'Overview',checker:'New analysis',reports:'My reports',report:'Originality report',system:'System status'})[page];
-  if(!name){location.hash='dashboard';return;}
+  const parts=route(),[page=site.user?'dashboard':'home',id]=parts;
+  const name=({home:'Home',features:'How it works',pricing:'Plans & pricing',login:'Log in',signup:'Create an account','verify-email':'Verify your email','forgot-password':'Reset your password','reset-password':'Choose a password',help:'Help',dashboard:'Overview',checker:'New analysis',reports:'My reports',report:'Originality report',system:'System status',account:'My account',billing:'Plan & usage',checkout:'Plan request'})[page];
+  if(!name){location.hash=site.user?'dashboard':'home';return;}
+  const isPublic=publicPages.has(page);
+  if(!isPublic&&!site.user){location.hash='login?next='+encodeURIComponent(location.hash.slice(1)||'dashboard');return;}
+  if(!isPublic&&page!=='account'&&!site.user.email_verified){location.hash='verify-email';return;}
+  document.body.classList.toggle('public-route',isPublic);
   document.getElementById('page-label').textContent=name;
-  document.title=`${name} · Asloob`;
+  document.title=`${name} ? Asloob`;
   document.querySelectorAll('[data-nav]').forEach(n=>{const active=n.dataset.nav===(page==='report'?'reports':page);n.classList.toggle('active',active);if(active)n.setAttribute('aria-current','page');else n.removeAttribute('aria-current');});
   app.classList.remove('fade-in');void app.offsetWidth;app.classList.add('fade-in');
   try{
-    if(page==='system'){system();return;}
-    if(page==='checker'){checker();return;}
+    if(isPublic||accountPages.has(page)){await site.render(page,parts.params);return;}
+    if(page==='system'){await refreshHealth();if(version===routeVersion)system();return;}
+    if(page==='checker'){await Promise.all([refreshBilling(),state.health?Promise.resolve():refreshHealth()]);if(version===routeVersion)checker();return;}
     if(page==='report'){
       const job=await api('/api/reports/'+encodeURIComponent(id||''));if(version!==routeVersion)return;detail(job);
       if(['queued','running'].includes(job.status))pollTimer=setTimeout(renderRoute,2500);
       return;
     }
-    await refreshReports();if(version!==routeVersion)return;
+    await Promise.all([refreshReports(),refreshBilling()]);if(version!==routeVersion)return;
     if(page==='dashboard')dashboard();else reports();
     if(state.reports.some(r=>['running','queued'].includes(r.status)))pollTimer=setTimeout(renderRoute,5000);
-  }catch(error){if(version===routeVersion)app.innerHTML=title(name,'')+`<section class="panel screen-error"><h2>The workspace could not load.</h2><div class="alert error">${escapeHTML(error.message)}</div><p class="subtitle">Check the backend connection in System status.</p><a class="button" style="margin-top:18px" href="#system">Open system status</a></section>`;}
+  }catch(error){
+    if(version!==routeVersion)return;
+    if(error.status===401){site.user=null;location.hash='login';return;}
+    if(error.status===403&&site.user&&!site.user.email_verified){location.hash='verify-email';return;}
+    if(version===routeVersion)app.innerHTML=title(name,'')+`<section class="panel screen-error"><h2>This page could not load.</h2><div class="alert error">${escapeHTML(error.message)}</div><a class="button secondary" style="margin-top:18px" href="#help">Open help</a></section>`;
+  }
 }
+app.addEventListener('click',event=>{const button=event.target.closest('[data-delete-report]');if(button)removeReport(button.dataset.deleteReport);});
 window.addEventListener('hashchange',()=>{state.filter='all';renderRoute();});
-renderRoute();
-refreshHealth().then(()=>{if(['checker','system'].includes(route()[0]))renderRoute();});
-setInterval(async()=>{await refreshHealth();const page=route()[0];if(page==='system')system();if(page==='checker'&&!state.busy)checker();},30000);
+site.onSessionChange=()=>{
+  Object.assign(state,{health:null,reports:[],report:null,billing:null,file:null,query:'',status:'all'});
+  document.getElementById('report-count').textContent='0';
+  clearTimeout(pollTimer);
+  if(site.user?.email_verified)refreshHealth();
+};
+(async()=>{
+  try{await site.bootstrap();await renderRoute();if(site.user?.email_verified)refreshHealth();}
+  catch(error){app.innerHTML=`<section class="panel screen-error"><h1>Unable to connect</h1><p>${escapeHTML(error.message)}</p><button class="button" id="retry-connection">Try again</button></section>`;document.getElementById('retry-connection').onclick=()=>location.reload();}
+})();
+setInterval(async()=>{if(!site.user?.email_verified)return;await refreshHealth();const page=route()[0];if(page==='system')system();if(page==='checker'&&!state.busy)checker();},30000);

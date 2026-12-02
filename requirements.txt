@@ -9,3 +9,7 @@ uvicorn[standard]
 python-multipart
 numpy
 sentence-transformers
+argon2-cffi
+google-auth[requests]
+email-validator
+httpx

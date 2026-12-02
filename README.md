@@ -1,8 +1,10 @@
 # Asloob
 
-An Urdu PDF originality workspace built with FastAPI, Qdrant, and multilingual E5 embeddings.
+An Urdu PDF originality website built with FastAPI, Qdrant, and multilingual E5 embeddings.
 
-The frontend includes an overview dashboard, a document analysis screen, searchable report history, and live system diagnostics. Each completed report has sentence filters, source comparisons, and a JSON download. Analysis runs in the background, so navigation does not interrupt a submitted document. Reports persist in SQLite across container restarts.
+The website includes a public home page, features, pricing, signup, login, email verification, password recovery, and optional Google sign-in. Signed-in users have a dashboard, document checker, private report history, account settings, plan/usage screens, and live system diagnostics. Each completed report has sentence filters, source comparisons, and a JSON download. Analysis runs in the background, so navigation does not interrupt a submitted document.
+
+Accounts and reports persist in SQLite across restarts. Passwords are stored as Argon2id hashes. Analysis and report access require a verified account; changes use session cookies and CSRF protection. See [account, Google, and email setup](docs/ACCOUNT_SETUP.md) before configuring a public website.
 
 ## Fresh clone
 
@@ -21,25 +23,39 @@ Before starting analysis, provide the existing full Qdrant database volume and t
 Start Docker Desktop with its Linux engine, then run from the project directory:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1
+powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -DevEmail
 ```
 
-Open **http://127.0.0.1:8000**. The first build installs the CPU Python dependencies. An existing Hugging Face model cache is mounted automatically by the launcher.
+Open **http://127.0.0.1:8000**, create an account, and open **http://127.0.0.1:8025** for its verification email. Follow the link before uploading a document. Mailpit captures local messages; it does not send email to real Gmail inboxes. The first build installs the CPU Python dependencies. An existing Hugging Face model cache is mounted automatically by the launcher.
 
 To use an existing local Python environment with Qdrant in Docker, avoiding an application image download:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -LocalApi
+powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -LocalApi -DevEmail
 ```
 
 This starts Qdrant with the existing full database volume and the same FastAPI application on port 8000. The API connects to `http://127.0.0.1:6333` and the `asloob_exact_full` collection. No sample collection is imported or selected automatically.
 
-The application-image build downloads CPU dependencies and can take time. The Dockerfile uses longer timeouts and resumable-download retries; local API startup is available without that application image.
+The application-image build downloads CPU dependencies and can take time. The Dockerfile uses longer timeouts and resumable-download retries; local API startup is available without that application image. The account website can be used while Qdrant loads; document analysis waits until its dependencies are ready.
+
+## Accounts and plans
+
+The default workspace directory is `data/workspace`: `accounts.sqlite3` contains users, hashed credentials/tokens, sessions, usage, and pending plan requests; `reports.sqlite3` contains saved reports. Keep this directory private, persistent, and backed up. Existing reports without an account owner remain stored but are hidden from account report lists and cannot be opened through another account.
+
+| Plan | Monthly price (USD) | Monthly document allowance |
+| --- | --- | --- |
+| Free | $0 | 5 |
+| Pro | $19, planned | 100, planned |
+| Team | $49, planned | 500, planned |
+
+The Free plan is active for new accounts. Usage resets each calendar month in UTC; failed analyses release their reserved allowance. Paid-plan checkout saves a pending request in the database. Payments are not connected, no charge is made, and a request does not activate a paid plan. Prices are configurable; the [setup guide](docs/ACCOUNT_SETUP.md#subscription-plans-and-checkout) explains the settings.
+
+Google sign-in is available after setting a Google OAuth web-client ID and secret. Email verification and password reset need an SMTP sender; local development uses Mailpit. Keep credentials in the private `.env`, never in the repository or chat. Follow the [Google and live-email setup instructions](docs/ACCOUNT_SETUP.md) to connect real services.
 
 ## Docker Compose
 
 ```sh
-docker compose up -d --build
+docker compose --profile mail up -d --build
 docker compose logs -f app qdrant
 ```
 
@@ -95,7 +111,9 @@ The semantic preparation step creates `semantic_sample_100k.jsonl`; embedding ge
 
 For a host cache, set `ASLOOB_MODEL_CACHE` to its absolute directory before starting Compose. To connect the application container to a separately managed Qdrant service, set `ASLOOB_QDRANT_URL` (for example, `http://host.docker.internal:6333` to reach a host port). `ASLOOB_COLLECTION` can explicitly override the collection name; its default is `asloob_exact_full`. There is no automatic corpus import or sample fallback.
 
-The external named volume preserves the full Qdrant database; other named volumes store temporary uploads and the model cache. Reports live in the bind-mounted `data/workspace` directory, shared by local and container startup modes. Stop the local API before starting the application container; both use port 8000. `docker compose stop` stops the containers without removing data. Bindings expose the application and Qdrant only on localhost. This is a local workspace without user authentication; add authentication before remote hosting.
+The external named volume preserves the full Qdrant database; other named volumes store temporary uploads and the model cache. Accounts and reports live in the bind-mounted `data/workspace` directory, shared by local and container startup modes. Stop the local API before starting the application container; both use port 8000. `docker compose stop` stops the containers without removing data. Bindings expose the application, Qdrant, and development inbox only on localhost.
+
+Public hosting requires `ASLOOB_ENV=production`, an HTTPS `ASLOOB_PUBLIC_URL`, and a private `ASLOOB_AUTH_SECRET` of at least 32 characters; the API rejects production startup without the HTTPS URL and secret. Use a TLS-enabled live SMTP provider and register the production Google callback. Run one API worker/container against a workspace: the background queue and restart recovery are process-local. See [production deployment](docs/ACCOUNT_SETUP.md#production-deployment) for persistence and hosting requirements. Account features do not change the full Qdrant collection or the separate semantic reference index.
 
 ## Local Python alternative
 
@@ -104,22 +122,33 @@ With Python 3.12 installed:
 ```sh
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
-.venv/Scripts/python -m uvicorn app:app --host 127.0.0.1 --port 8000
+.venv/Scripts/python -m uvicorn app:app --host 127.0.0.1 --port 8000 --workers 1
 ```
 
-Set `QDRANT_URL` and `QDRANT_COLLECTION` for the desired database. Local Python loads existing `.env` configuration; Compose passes configuration explicitly. `node scripts/preview.cjs` optionally serves the same UI on port 8765 and proxies every API request to the real application on port 8000.
+Set `QDRANT_URL` and `QDRANT_COLLECTION` for the desired database. Local Python loads existing `.env` configuration; Compose passes configuration explicitly. Start Mailpit separately with `docker compose --profile mail up -d mailpit` when using local email settings. `node scripts/preview.cjs` optionally serves the same UI on port 8765 and proxies every API request to the real application on port 8000; use port 8000 for verification links and Google sign-in with the default public URL.
 
 ## Verification
 
 ```sh
 node --check web/workspace.js
+node --check web/site.js
+node scripts/test_site.cjs
 node scripts/test_workspace.cjs
 python -m pip install -r requirements-test.txt
 python -m pytest tests
 python scripts/verify_full_collection.py --wait-seconds 900
-node scripts/smoke_workspace.cjs
 ```
 
-`GET /api/live` checks application liveness. `GET /api/health` checks the indexed Qdrant collection, semantic files, and locally cached model. `POST /api/analyses` accepts a PDF and returns a job ID; `GET /api/reports/{id}` exposes progress and the completed report. Jobs interrupted by a restart are marked failed with a retry message.
+With the API and local Mailpit running, `python scripts/smoke_accounts.py` exercises the development account flow using captured emails. Add `--analysis` to also test a real PDF against the full Qdrant collection, private report access, and usage accounting. This opt-in script creates real local test accounts without printing their credentials or tokens. The live document smoke test requires an already verified test account with remaining monthly allowance. Supply its credentials through environment variables:
+
+```powershell
+$env:ASLOOB_TEST_EMAIL = 'your-verified-test-account@example.com'
+$env:ASLOOB_TEST_PASSWORD = 'your-test-account-password'
+node scripts/smoke_workspace.cjs test_pdfs/asloob_combined_web_test.pdf
+```
+
+The document smoke test signs in, supplies session cookies and CSRF tokens, creates a real saved report, and consumes one successful analysis from that account's allowance. `ASLOOB_URL` can select a different running API origin. Keep test credentials private.
+
+`GET /api/live` checks application liveness. `GET /api/health` checks the indexed Qdrant collection, semantic files, and locally cached model. Authenticated, verified users can call `POST /api/analyses` with a PDF to receive a job ID; `GET /api/reports/{id}` exposes only that user's progress and completed report. Uploads and report deletion require the session's CSRF token. Jobs interrupted by a restart are marked failed with a retry message. The legacy `/api/check-exact` and `/api/check-plagiarism` routes also require verified authentication and CSRF protection.
 
 Uploads must be valid PDFs up to 25 MB. Scanned PDFs need OCR first. Similarity is evidence for human review, not a determination of misconduct.

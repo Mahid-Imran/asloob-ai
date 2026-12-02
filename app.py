@@ -1,22 +1,28 @@
-import shutil
 import uuid
+import os
+from contextlib import contextmanager
+from urllib.parse import urlparse
 from fastapi.staticfiles import StaticFiles
 
 from pathlib import Path
 
 from fastapi import (
     FastAPI,
+    Depends,
     File,
+    Request,
     UploadFile,
     HTTPException
 )
 
 from fastapi.responses import (
     HTMLResponse,
-    JSONResponse
+    JSONResponse,
+    RedirectResponse
 )
 
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from starlette.concurrency import run_in_threadpool
 
@@ -26,6 +32,7 @@ from src.exact_checker import check_pdf_exact_plagiarism
 
 from src.combined_checker import check_pdf_combined_plagiarism
 from src.semantic_model import semantic_model_cached
+from src.accounts import check_csrf, finish_usage, register_accounts, require_verified_user, reserve_usage
 
 
 # =========================================================
@@ -71,7 +78,7 @@ UPLOAD_DIR.mkdir(
 # SETTINGS
 # =========================================================
 
-UI_VERSION = "6.1-exact-similarity"
+UI_VERSION = "7.0-accounts"
 
 SEMANTIC_VECTOR_COUNT = 100_000
 
@@ -91,6 +98,24 @@ app = FastAPI(
     version="5.0.0"
 )
 app.mount("/assets", StaticFiles(directory=str(WEB_DIR)), name="assets")
+register_accounts(app)
+
+
+@app.middleware("http")
+async def website_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Content-Security-Policy"] = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    if request.url.path.startswith("/api/"):
+        response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+public_host = urlparse(os.getenv("ASLOOB_PUBLIC_URL", "http://127.0.0.1:8000")).hostname or "127.0.0.1"
+allowed_hosts = [public_host] if os.getenv("ASLOOB_ENV", "development") == "production" else [public_host, "127.0.0.1", "localhost", "testserver"]
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=allowed_hosts)
 
 
 @app.get("/api/live")
@@ -208,13 +233,7 @@ def combined():
     response_class=HTMLResponse
 )
 def legacy_exact():
-
-    return HTMLResponse(
-        content=load_html(
-            LEGACY_HTML_FILE
-        ),
-        headers=NO_CACHE_HEADERS
-    )
+    return RedirectResponse("/#checker", status_code=307)
 
 
 # =========================================================
@@ -247,7 +266,7 @@ def ui_version():
 # =========================================================
 
 @app.get("/api/health")
-def health():
+def health(user=Depends(require_verified_user)):
 
     try:
 
@@ -411,38 +430,17 @@ def save_uploaded_pdf(
     )
 
 
-    with open(
-        upload_path,
-        "wb"
-    ) as buffer:
-
-        shutil.copyfileobj(
-            file.file,
-            buffer
-        )
-
-
-    if (
-        upload_path.stat().st_size
-        >
-        MAX_FILE_SIZE
-    ):
-
-        try:
-            upload_path.unlink()
-
-        except Exception:
-            pass
-
-
-        raise HTTPException(
-            status_code=400,
-            detail=(
-                "PDF is too large. "
-                "Maximum size is 25 MB."
-            )
-        )
-
+    try:
+        size = 0
+        with upload_path.open("wb") as buffer:
+            while chunk := file.file.read(1024 * 1024):
+                size += len(chunk)
+                if size > MAX_FILE_SIZE:
+                    raise HTTPException(400, "PDF is too large. Maximum size is 25 MB.")
+                buffer.write(chunk)
+    except Exception:
+        upload_path.unlink(missing_ok=True)
+        raise
 
     with upload_path.open("rb") as pdf_stream:
         valid_signature = pdf_stream.read(5) == b"%PDF-"
@@ -566,9 +564,11 @@ def require_semantic_database():
 
 @app.post("/api/check-exact")
 async def check_exact(
-    file: UploadFile = File(...)
+    request: Request,
+    file: UploadFile = File(...),
+    user=Depends(require_verified_user),
 ):
-
+    check_csrf(request)
     validate_pdf_file(file)
 
     qdrant = (
@@ -585,10 +585,13 @@ async def check_exact(
         )
 
 
-        report = await run_in_threadpool(
-            check_pdf_exact_plagiarism,
-            str(upload_path)
-        )
+        with metered_legacy_analysis(user, upload_path):
+            report = await run_in_threadpool(
+                check_pdf_exact_plagiarism,
+                str(upload_path)
+            )
+            if not report.get("summary", {}).get("total_sentences"):
+                raise HTTPException(400, "No usable Urdu sentences were found. Upload a text-based Urdu PDF; scanned pages need OCR first.")
 
 
         report["file_name"] = (
@@ -642,9 +645,11 @@ async def check_exact(
 
 @app.post("/api/check-plagiarism")
 async def check_plagiarism(
-    file: UploadFile = File(...)
+    request: Request,
+    file: UploadFile = File(...),
+    user=Depends(require_verified_user),
 ):
-
+    check_csrf(request)
     validate_pdf_file(file)
 
 
@@ -680,10 +685,13 @@ async def check_plagiarism(
         print("=" * 70)
 
 
-        report = await run_in_threadpool(
-            check_pdf_combined_plagiarism,
-            str(upload_path)
-        )
+        with metered_legacy_analysis(user, upload_path):
+            report = await run_in_threadpool(
+                check_pdf_combined_plagiarism,
+                str(upload_path)
+            )
+            if not report.get("summary", {}).get("total_sentences"):
+                raise HTTPException(400, "No usable Urdu sentences were found. Upload a text-based Urdu PDF; scanned pages need OCR first.")
 
 
         report["file_name"] = (
@@ -800,5 +808,18 @@ async def check_plagiarism(
 
 
 from src.workspace_api import register_workspace
+
+
+@contextmanager
+def metered_legacy_analysis(user, path):
+    job_id = uuid.uuid4().hex
+    reserve_usage(user["id"], job_id, path.stat().st_size)
+    try:
+        yield
+    except Exception:
+        finish_usage(job_id, succeeded=False)
+        raise
+    else:
+        finish_usage(job_id, succeeded=True)
 
 register_workspace(app, validate_pdf_file, save_uploaded_pdf, delete_uploaded_pdf, require_exact_database, require_semantic_database, check_pdf_combined_plagiarism)

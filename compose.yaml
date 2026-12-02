@@ -10,6 +10,22 @@ services:
       QDRANT_TIMEOUT: "60"
       QDRANT_MAX_RETRIES: "1"
       HF_HOME: /models
+      ASLOOB_ENV: "${ASLOOB_ENV:-development}"
+      ASLOOB_PUBLIC_URL: "${ASLOOB_PUBLIC_URL:-http://127.0.0.1:8000}"
+      ASLOOB_AUTH_SECRET: "${ASLOOB_AUTH_SECRET:-}"
+      GOOGLE_CLIENT_ID: "${GOOGLE_CLIENT_ID:-}"
+      GOOGLE_CLIENT_SECRET: "${GOOGLE_CLIENT_SECRET:-}"
+      SMTP_HOST: "${ASLOOB_SMTP_HOST:-mailpit}"
+      SMTP_PORT: "${SMTP_PORT:-1025}"
+      SMTP_USERNAME: "${SMTP_USERNAME:-}"
+      SMTP_PASSWORD: "${SMTP_PASSWORD:-}"
+      SMTP_FROM: "${SMTP_FROM:-Asloob <no-reply@asloob.local>}"
+      SMTP_STARTTLS: "${SMTP_STARTTLS:-false}"
+      SMTP_SSL: "${SMTP_SSL:-false}"
+      ASLOOB_GMAIL_ONLY: "${ASLOOB_GMAIL_ONLY:-false}"
+      ASLOOB_CURRENCY: "${ASLOOB_CURRENCY:-USD}"
+      ASLOOB_PRO_PRICE_CENTS: "${ASLOOB_PRO_PRICE_CENTS:-1900}"
+      ASLOOB_TEAM_PRICE_CENTS: "${ASLOOB_TEAM_PRICE_CENTS:-4900}"
     volumes:
       - ./data/semantic:/app/data/semantic:ro
       - ./data/workspace:/app/data/workspace
@@ -20,11 +36,18 @@ services:
       qdrant:
         condition: service_started
     healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/live')"]
+      test: ["CMD", "python", "-c", "import os,urllib.request,urllib.parse; origin=os.getenv('ASLOOB_PUBLIC_URL','http://127.0.0.1:8000'); urllib.request.urlopen(urllib.request.Request('http://127.0.0.1:8000/api/live',headers={'Host':urllib.parse.urlparse(origin).netloc}))"]
       interval: 20s
       timeout: 5s
       start_period: 60s
       retries: 3
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    profiles: [mail]
+    ports:
+      - "127.0.0.1:8025:8025"
+      - "127.0.0.1:1025:1025"
+    restart: unless-stopped
   qdrant:
     image: qdrant/qdrant:v1.19.2
     mem_limit: 9g
