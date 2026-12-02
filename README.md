@@ -4,6 +4,18 @@ An Urdu PDF originality workspace built with FastAPI, Qdrant, and multilingual E
 
 The frontend includes an overview dashboard, a document analysis screen, searchable report history, and live system diagnostics. Each completed report has sentence filters, source comparisons, and a JSON download. Analysis runs in the background, so navigation does not interrupt a submitted document. Reports persist in SQLite across container restarts.
 
+## Fresh clone
+
+```powershell
+git clone https://github.com/Mahid-Imran/asloob-ai.git
+cd asloob-ai
+Copy-Item .env.example .env
+```
+
+The default `main` branch contains the application source, frontend, tests, and deployment configuration. The `frontend` branch is also retained. Edit the copied configuration for your machine; never replace an existing private `.env` without checking its settings.
+
+Before starting analysis, provide the existing full Qdrant database volume and the two semantic reference files listed below, and cache the embedding model. These are external runtime assets, not application source. A source clone does not contain the 45-million-record database. Review the database and model setup sections before running the launcher.
+
 ## Start on Windows
 
 Start Docker Desktop with its Linux engine, then run from the project directory:
@@ -59,6 +71,27 @@ If no model is cached, download it once into the model volume:
 ```sh
 docker compose run --rm --no-deps app python scripts/cache_model.py
 ```
+
+For local Python, after installing dependencies, use `python scripts/cache_model.py`.
+
+### Rebuild reference data when no backup is available
+
+The import and preparation source is included. Supply the CulturaX Urdu Parquet files under `data/raw/CulturaX_Urdu/ur` before running it. The full import requires all four `ur_part_00000.parquet` through `ur_part_00003.parquet` files and an initialized Qdrant collection; review `scripts/create_full_collection.py` before creating a new collection. Importing the corpus is a long-running data operation and is not performed at application startup.
+
+For an empty database, set `FULL_IMPORT_CHECKPOINT` to a new checkpoint path. The example configuration uses `data/checkpoints/new_full_import_checkpoint.json`. The progress files committed under `data/checkpoints/` describe an earlier partial import and must not be used to skip rows in a new empty database. Resume a checkpoint only with the matching database.
+
+From the repository root, the relevant commands are:
+
+```powershell
+python -m scripts.import_full_culturax
+python -m scripts.prepare_semantic_sample
+python scripts/cache_model.py
+python -m scripts.generate_semantic_embeddings
+```
+
+The semantic preparation step creates `semantic_sample_100k.jsonl`; embedding generation creates the corresponding `semantic_vectors_100k.npy`. Keep the metadata and vector files together. `semantic_threshold.json` is included in the source.
+
+`scripts/seed_workspace.py` is an optional utility for a separate 100,000-record test collection on port 6335. It is included for completeness and is not used by the normal application or full-database startup. It does not replace the full collection.
 
 For a host cache, set `ASLOOB_MODEL_CACHE` to its absolute directory before starting Compose. To connect the application container to a separately managed Qdrant service, set `ASLOOB_QDRANT_URL` (for example, `http://host.docker.internal:6333` to reach a host port). `ASLOOB_COLLECTION` can explicitly override the collection name; its default is `asloob_exact_full`. There is no automatic corpus import or sample fallback.
 
