@@ -1,5 +1,7 @@
 # Asloob
 
+Changes follow a feature-branch and pull-request workflow. See [contributing](CONTRIBUTING.md) for required checks, review and release guidance.
+
 An Urdu PDF originality website built with React, Vite, FastAPI, Qdrant, and multilingual E5 embeddings.
 
 The React application in `frontend/` includes a public home page, features, pricing, signup, login, email verification, password recovery, and optional Google sign-in. Signed-in users have a dashboard, document checker, private report history, account settings, plan/usage screens, and live system diagnostics. Each completed report has sentence filters, source comparisons, and a JSON download. Analysis runs in the background, so navigation does not interrupt a submitted document.
