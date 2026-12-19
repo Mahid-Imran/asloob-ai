@@ -15,6 +15,7 @@ import {
   ResetPasswordPage,
 } from "./pages/PublicPages";
 import { AccountPage, BillingPage, CheckoutPage } from "./pages/AccountPages";
+import ParaphrasePage from "./pages/ParaphrasePage";
 import {
   DashboardPage,
   CheckerPage,
@@ -55,6 +56,7 @@ function RouteFocus() {
       "reset-password": "Choose a password",
       dashboard: "Overview",
       checker: "New analysis",
+      paraphrase: "Urdu paraphrasing",
       reports: "My reports",
       report: "Originality report",
       account: "My account",
@@ -138,6 +140,7 @@ export default function App() {
           <Route element={<WorkspaceLayout />}>
             <Route path="dashboard" element={<DashboardPage />} />
             <Route path="checker" element={<CheckerPage />} />
+            <Route path="paraphrase" element={<ParaphrasePage />} />
             <Route path="reports" element={<ReportsPage />} />
             <Route path="report/:id" element={<ReportPage />} />
             <Route path="system" element={<SystemPage />} />

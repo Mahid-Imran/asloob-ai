@@ -19,6 +19,7 @@ Run Python modules from the repository root, for example `python -m scripts.prep
 | `validate_semantic_index.py` | Check the prepared semantic index with the actual local model and vectors. |
 | `verify_full_collection.py` | Verify the configured full Qdrant collection without importing or replacing data. |
 | `smoke_accounts.py` | Exercise real local signup, Mailpit verification, password recovery, and billing requests. Add `--analysis` for a real PDF check. |
+| `smoke_paraphrasing.py` | Explicit `--live` Gemini check using public Urdu fixtures, local verified accounts and the full reference services. Provider usage may be billed. |
 | `smoke_workspace.cjs` | Analyze a PDF using an existing verified test account; credentials come from environment variables. |
 | `seed_workspace.py` | Optional sample fixture for an isolated test collection on port 6335. The normal application does not use it. |
 

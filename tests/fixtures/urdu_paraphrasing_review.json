@@ -1,0 +1,20 @@
+[
+  {
+    "id": "education",
+    "text": "تعلیم انسان کی سوچ کو وسیع کرتی ہے اور معاشرے کی ترقی میں اہم کردار ادا کرتی ہے۔",
+    "protected_terms": ["تعلیم"],
+    "review_focus": "Both broadened thinking and contribution to social development must remain."
+  },
+  {
+    "id": "numbers-and-place",
+    "text": "لاہور میں 2026 کے دوران 12 نئے اسکول کھولے گئے۔",
+    "protected_terms": ["لاہور"],
+    "review_focus": "Keep the city, year, count, new schools and past-tense opening claim unchanged. This is a synthetic test claim."
+  },
+  {
+    "id": "negation",
+    "text": "پاکستان میں آج بارش نہیں ہوئی، اس لیے میچ وقت پر شروع ہوا۔",
+    "protected_terms": ["پاکستان"],
+    "review_focus": "Preserve no rain, the causal relation, today and the on-time start."
+  }
+]
