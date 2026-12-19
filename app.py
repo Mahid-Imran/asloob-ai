@@ -755,3 +755,7 @@ def metered_legacy_analysis(user, path):
         finish_usage(job_id, succeeded=True)
 
 register_workspace(app, validate_pdf_file, save_uploaded_pdf, delete_uploaded_pdf, require_exact_database, require_semantic_database, check_pdf_combined_plagiarism)
+
+from src.paraphrase_api import register_paraphrasing
+
+register_paraphrasing(app, require_exact_database, require_semantic_database)

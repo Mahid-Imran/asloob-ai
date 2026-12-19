@@ -8,3 +8,5 @@ def isolated_verifier_configuration(monkeypatch):
     monkeypatch.setenv('ASLOOB_VERIFIER_ENGINE', 'torch')
     monkeypatch.setenv('ASLOOB_VERIFIER_THRESHOLD', '0.88')
     monkeypatch.setenv('ASLOOB_VERIFIER_THREADS', '4')
+    monkeypatch.delenv('GEMINI_API_KEY', raising=False)
+    monkeypatch.setenv('ASLOOB_PARAPHRASE_ENABLED', 'false')

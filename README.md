@@ -107,6 +107,8 @@ See [semantic validation](docs/SEMANTIC_VALIDATION.md) for the read-only Urdu be
 
 An optional [second-stage meaning verifier](docs/SEMANTIC_VERIFIER.md) can evaluate retrieved semantic candidates and preserve unconfirmed candidates for human review. It is disabled by default while its diagnostic quality and CPU latency are evaluated.
 
+The [Urdu paraphrasing preview](docs/PARAPHRASING.md) reuses the same semantic corpus for retrieval, generates alternatives through a backend-only Google Gemini connection, and presents local meaning checks and source evidence for review. It requires a private Gemini key and the cached meaning verifier. Its React page supports original/rewrite comparison, selection, copying and private saved history; independent Urdu quality acceptance remains pending.
+
 All semantic backends require the model cache and `data/semantic/semantic_threshold.json`. The legacy NumPy backend additionally requires:
 
 - `data/semantic/semantic_sample_100k.jsonl`

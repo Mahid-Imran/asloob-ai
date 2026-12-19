@@ -5961,3 +5961,37 @@ hr {
 main:focus {
   outline: none;
 }
+
+.rewrite-layout { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(240px, 1fr); gap: 24px; align-items: start; }
+.rewrite-editor, .rewrite-history, .rewrite-original, .rewrite-choice, .rewrite-selection, .rewrite-context, .rewrite-progress { padding: 28px; }
+.rewrite-editor form, .rewrite-selection { display: grid; gap: 22px; }
+.rewrite-editor textarea, .rewrite-selection textarea, .rewrite-options select { width: 100%; border: 1px solid #cedbd5; border-radius: 12px; padding: 14px; background: #fff; color: #173b31; }
+.rewrite-editor textarea:focus, .rewrite-selection textarea:focus, .rewrite-options select:focus { outline: 2px solid #28624b; outline-offset: 2px; }
+.rewrite-editor textarea { resize: vertical; line-height: 2.1; min-height: 190px; }
+.rewrite-options { display: grid; grid-template-columns: minmax(110px, .6fr) minmax(0, 1.4fr); gap: 18px; }
+.rewrite-disclosure { display: flex; gap: 9px; color: #61776c; font-size: .85rem; line-height: 1.7; }
+.rewrite-disclosure svg, .rewrite-warning svg { flex-shrink: 0; margin-top: 4px; }
+.rewrite-history h2, .rewrite-choice h2, .rewrite-original h2 { font-size: 1.1rem; margin: 0 0 12px; }
+.rewrite-history-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: start; border-top: 1px solid #e1e9e3; padding: 16px 0; }
+.rewrite-history-open { flex: 1; min-width: 0; border: 0; background: transparent; text-align: start; cursor: pointer; display: grid; gap: 8px; color: inherit; }
+.rewrite-history-open span { line-height: 1.9; overflow-wrap: anywhere; }
+.rewrite-history-open small { color: #61776c; font-size: .75rem; }
+.rewrite-delete { width: 100%; display: flex; gap: 8px; flex-wrap: wrap; font-size: .8rem; }
+.rewrite-delete span { width: 100%; }
+.rewrite-progress { text-align: center; margin-top: 24px; }
+.rewrite-results { display: grid; gap: 24px; margin-top: 28px; }
+.rewrite-alternatives { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.rewrite-choice { display: flex; flex-direction: column; gap: 18px; }
+.rewrite-choice.selected { outline: 2px solid #28624b; outline-offset: 2px; }
+.rewrite-choice header { display: flex; flex-wrap: wrap; gap: 12px; justify-content: space-between; align-items: center; }
+.rewrite-choice header h2 { margin: 0; }
+.rewrite-choice .button-row { margin-top: auto; }
+.rewrite-choice .urdu, .rewrite-original .urdu, .rewrite-context .urdu { line-height: 2.2; overflow-wrap: anywhere; }
+.rewrite-warning { display: flex; gap: 8px; font-size: .85rem; color: #87512c; line-height: 1.7; margin: 0; }
+.rewrite-context summary { cursor: pointer; font-weight: 600; }
+.rewrite-context > div { border-top: 1px solid #e1e9e3; margin-top: 18px; padding-top: 14px; }
+@media (max-width: 1000px) { .rewrite-layout { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 600px) {
+  .rewrite-options, .rewrite-alternatives { grid-template-columns: minmax(0, 1fr); }
+  .rewrite-editor, .rewrite-history, .rewrite-original, .rewrite-choice, .rewrite-selection, .rewrite-context, .rewrite-progress { padding: 20px; }
+}

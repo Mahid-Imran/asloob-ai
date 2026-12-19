@@ -23,6 +23,9 @@ python -m pytest
 | `test_semantic_qdrant.py` | Qdrant semantic retrieval, model/source compatibility, expansion safeguards and resumable progress. |
 | `test_semantic_benchmark.py` | Benchmark fixture integrity, topic isolation, threshold selection and false-match metrics. |
 | `test_semantic_verifier.py` | Bidirectional verification, rejected-candidate evidence, second-candidate selection, model failures, long inputs and configuration validation. |
+| `test_gemini_generation.py` | Gemini structured requests, redacted failures, incomplete/invalid outputs and response limits. |
+| `test_paraphraser.py` | Urdu validation, relevant RAG context, distinct alternatives, meaning checks, digit/term flags and exact-reference evidence. |
+| `test_paraphrase_api.py` | Verified account gating, CSRF, private history, job recovery and queue/rate limits that survive deletion. |
 
 `conftest.py` isolates verifier settings from the developer's private `.env`.
 Tests explicitly enable NLI when needed; ordinary functional tests never load
