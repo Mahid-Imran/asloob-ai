@@ -9,6 +9,15 @@ import app as api
 REAL_REQUIRE_SEMANTIC = api.require_semantic_database
 
 
+def test_nli_missing_cache_blocks_semantic_readiness(monkeypatch, tmp_path):
+    monkeypatch.setenv('ASLOOB_SEMANTIC_VERIFIER', 'nli')
+    monkeypatch.setenv('ASLOOB_VERIFIER_MODEL_PATH', str(tmp_path))
+    monkeypatch.setattr(api, 'semantic_model_cached', lambda: True)
+    result = api.semantic_database_status()
+    assert result['ok'] is False
+    assert 'not cached' in result['message']
+
+
 @pytest.fixture
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(api, 'UPLOAD_DIR', tmp_path)

@@ -113,9 +113,9 @@ describe("React account entry flows", () => {
       }),
     );
     expect(auth.setSession).toHaveBeenCalledWith(result);
-    expect(screen.getByLabelText("Current route")).toHaveTextContent(
+    await waitFor(() => expect(screen.getByLabelText("Current route")).toHaveTextContent(
       "/verify-email",
-    );
+    ));
   });
 
   it("restores a safe destination after login", async () => {

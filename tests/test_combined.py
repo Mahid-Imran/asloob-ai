@@ -89,3 +89,18 @@ def test_nfr03_semantic_failure_propagates(monkeypatch):
     monkeypatch.setattr(combined, 'search_semantic_batch', Mock(side_effect=RuntimeError('model unavailable')))
     with pytest.raises(RuntimeError, match='model unavailable'):
         combined.check_pdf_combined_plagiarism('fixture.pdf')
+
+
+def test_nli_rejected_candidate_is_not_counted_as_semantic(monkeypatch):
+    from src import semantic_verifier as verifier
+    monkeypatch.setenv('ASLOOB_SEMANTIC_VERIFIER', 'nli')
+    monkeypatch.setenv('ASLOOB_VERIFIER_THRESHOLD', '0.5')
+    monkeypatch.setattr(verifier, 'score_pairs', lambda pairs: [{'status': 'scored', 'score': .05} for _ in pairs])
+    mocked = setup_pipeline(monkeypatch, ' '.join([A, B]), exact=[A], scores=[.99])
+    report = combined.check_pdf_combined_plagiarism('fixture.pdf')
+    assert mocked.call_args.kwargs['top_k'] == 3
+    assert report['summary']['semantic_sentences'] == 0
+    assert report['summary']['overall_plagiarism_percentage'] == report['summary']['exact_plagiarism_percentage']
+    assert report['results'][1]['classification'] == 'original'
+    assert report['results'][1]['semantic_review']['candidate_text'] == 'reference'
+    assert 'semantic_review' not in report['results'][0]

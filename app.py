@@ -285,10 +285,12 @@ def semantic_database_status():
     model_ready = semantic_model_cached()
     threshold_ready = SEMANTIC_THRESHOLD_FILE.exists()
     try:
+        from src.semantic_verifier import verifier_status
+        verification = verifier_status()
         backend = semantic_backend()
         if backend == "qdrant":
             result = dict(get_semantic_status())
-            result.update(model_ready=model_ready, threshold_ready=threshold_ready)
+            result.update(model_ready=model_ready, threshold_ready=threshold_ready, verification=verification)
             result["vectors_ready"] = result.get("vector_count", 0) > 0
             result["ok"] = bool(result.get("ok") and model_ready and threshold_ready)
             if not model_ready:
@@ -319,7 +321,7 @@ def semantic_database_status():
                 "model_ready": model_ready, "vectors_ready": count > 0,
                 "metadata_ready": metadata_ready, "threshold_ready": threshold_ready,
                 "vector_count": count, "indexed_vectors": count,
-                "expansion": read_expansion_progress(), "message": message}
+                "expansion": read_expansion_progress(), "message": message, "verification": verification}
     except Exception as failure:
         return {"ok": False, "backend": os.getenv("ASLOOB_SEMANTIC_BACKEND", "numpy"),
                 "model_ready": model_ready, "threshold_ready": threshold_ready,

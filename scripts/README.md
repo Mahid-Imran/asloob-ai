@@ -14,6 +14,8 @@ Run Python modules from the repository root, for example `python -m scripts.prep
 | `expand_semantic_qdrant.py` | Build a resumable larger semantic vector index from the existing exact collection in the same Qdrant database. See the [expansion guide](../docs/SEMANTIC_EXPANSION.md). |
 | `evaluate_semantic_threshold.py` | Evaluate calibration pairs and write the threshold configuration and local evaluation output. |
 | `benchmark_semantic.py` | Read-only Urdu diagnostic benchmark with topic-separated calibration/test metrics and optional live corpus candidate collection. See [validation](../docs/SEMANTIC_VALIDATION.md). |
+| `cache_semantic_verifier.py` | Download the pinned optional NLI verifier into the local project data directory. |
+| `evaluate_semantic_verifier.py` | Compare E5-only and E5 plus bidirectional meaning verification without changing application thresholds. |
 | `validate_semantic_index.py` | Check the prepared semantic index with the actual local model and vectors. |
 | `verify_full_collection.py` | Verify the configured full Qdrant collection without importing or replacing data. |
 | `smoke_accounts.py` | Exercise real local signup, Mailpit verification, password recovery, and billing requests. Add `--analysis` for a real PDF check. |
