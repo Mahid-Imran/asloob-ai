@@ -13,6 +13,8 @@ git switch -c feat/your-change
 ```
 
 Make focused commits, push the task branch and open a pull request into `main`.
+Use a real Git author name and a verified email or GitHub's private noreply
+address; never commit with setup placeholders.
 Explain the problem, final behavior, validation and material risks. Let CI finish
 and resolve review comments before merging. Prefer squash merging for one
 coherent change per pull request. Never force-push or commit directly to `main`.

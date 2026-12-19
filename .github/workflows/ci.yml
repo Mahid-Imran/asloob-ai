@@ -20,7 +20,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
-      ASLOOB_WORKSPACE: ${{ runner.temp }}/asloob-test-workspace
+      ASLOOB_WORKSPACE: /tmp/asloob-test-workspace
       ASLOOB_ENV: development
       ASLOOB_SEMANTIC_BACKEND: numpy
       HF_HUB_OFFLINE: '1'
