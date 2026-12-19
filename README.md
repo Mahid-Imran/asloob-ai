@@ -16,7 +16,7 @@ Copy-Item .env.example .env
 
 The default `main` branch contains the application source, frontend, tests, and deployment configuration. The `frontend` branch is also retained. Edit the copied configuration for your machine; never replace an existing private `.env` without checking its settings.
 
-Before starting analysis, provide the existing full Qdrant database volume and the two semantic reference files listed below, and cache the embedding model. These are external runtime assets, not application source. A source clone does not contain the 45-million-record database. Review the database and model setup sections before running the launcher.
+Before starting analysis, provide the existing full Qdrant database volume, the semantic index selected in configuration, and the cached embedding model. The NumPy backend needs the metadata/vector pair listed below; the expanding Qdrant backend needs its bound vector collection. These are external runtime assets, not application source. A source clone does not contain the 45-million-record database. Review the database and model setup sections before running the launcher.
 
 ## Start on Windows
 
@@ -95,15 +95,20 @@ The container is limited to 9 GB RAM with up to 21 GB combined RAM and swap. Its
 The main **similarity percentage uses exact matches only**: exact-matched words divided by all checked words. Semantic match coverage is reported separately and is never added to the main percentage. Per-sentence semantic confidence remains available for review. Unmatched counts still mean no match in either check. Saved reports use this scoring rule when displayed or downloaded, including reports created under the previous combined-score rule.
 
 - **Exact matching:** the full `asloob_exact_full` Qdrant collection, 45,595,328 sentence records at the last live verification.
-- **Semantic matching:** the existing local index of 100,000 multilingual E5 embeddings. The Qdrant switch does not generate embeddings for the remaining exact-reference records.
+- **Semantic matching:** the selected semantic backend. The original NumPy index contains 100,000 embeddings. The expanding Qdrant index is built from the existing exact collection in the same database; System status shows its completed vector count. The full exact corpus is not counted as semantic coverage before embeddings exist.
 
 The full collection is the previous imported corpus, not the entire downloaded CulturaX Urdu dataset: its saved import checkpoint is incomplete. Exact and semantic coverage are reported separately in the interface.
 
-Required local files:
+See [semantic expansion](docs/SEMANTIC_EXPANSION.md) to build a resumable larger index from Qdrant, reuse compatible existing embeddings, monitor progress, and select the expanded backend. The first stage targets one million vectors; completing the full corpus needs additional storage and processing time.
+
+The workstation's Qdrant index reached **1,000,000 vectors** at the last verification. That database remains an external runtime asset; cloning this repository does not download it. Follow the expansion guide to select the existing index or build one for your environment.
+
+See [semantic validation](docs/SEMANTIC_VALIDATION.md) for the read-only Urdu benchmark, results and known limitations. The initial diagnostic exposed false matches on contradictions and changed facts; the existing threshold was retained pending further validation.
+
+All semantic backends require the model cache and `data/semantic/semantic_threshold.json`. The legacy NumPy backend additionally requires:
 
 - `data/semantic/semantic_sample_100k.jsonl`
 - `data/semantic/semantic_vectors_100k.npy`
-- `data/semantic/semantic_threshold.json`
 
 If no model is cached, download it once into the model volume:
 
@@ -136,7 +141,7 @@ For a host cache, set `ASLOOB_MODEL_CACHE` to its absolute directory before star
 
 The external named volume preserves the full Qdrant database; other named volumes store temporary uploads and the model cache. Accounts and reports live in the bind-mounted `data/workspace` directory, shared by local and container startup modes. Stop the local API before starting the application container; both use port 8000. `docker compose stop` stops the containers without removing data. Bindings expose the application, Qdrant, and development inbox only on localhost.
 
-Public hosting requires `ASLOOB_ENV=production`, an HTTPS `ASLOOB_PUBLIC_URL`, and a private `ASLOOB_AUTH_SECRET` of at least 32 characters; the API rejects production startup without the HTTPS URL and secret. Use a TLS-enabled live SMTP provider and register the production Google callback. Run one API worker/container against a workspace: the background queue and restart recovery are process-local. See [production deployment](docs/ACCOUNT_SETUP.md#production-deployment) for persistence and hosting requirements. Account features do not change the full Qdrant collection or the separate semantic reference index.
+Public hosting requires `ASLOOB_ENV=production`, an HTTPS `ASLOOB_PUBLIC_URL`, and a private `ASLOOB_AUTH_SECRET` of at least 32 characters; the API rejects production startup without the HTTPS URL and secret. Use a TLS-enabled live SMTP provider and register the production Google callback. Run one API worker/container against a workspace: the background queue and restart recovery are process-local. See [production deployment](docs/ACCOUNT_SETUP.md#production-deployment) for persistence and hosting requirements. Account features do not alter the reference collections. Semantic expansion adds a vector index beside the exact collection in the same Qdrant database; the exact corpus stays read-only during expansion.
 
 ## Local Python alternative
 
@@ -175,7 +180,7 @@ node scripts/smoke_workspace.cjs test_pdfs/asloob_combined_web_test.pdf
 
 The document smoke test signs in, supplies session cookies and CSRF tokens, creates a real saved report, and consumes one successful analysis from that account's allowance. `ASLOOB_URL` can select a different running API origin. Keep test credentials private.
 
-`GET /api/live` checks application liveness. `GET /api/health` checks the indexed Qdrant collection, semantic files, and locally cached model. Authenticated, verified users can call `POST /api/analyses` with a PDF to receive a job ID; `GET /api/reports/{id}` exposes only that user's progress and completed report. Uploads and report deletion require the session's CSRF token. Jobs interrupted by a restart are marked failed with a retry message. The legacy `/api/check-exact` and `/api/check-plagiarism` routes also require verified authentication and CSRF protection.
+`GET /api/live` checks application liveness. `GET /api/health` checks the exact collection, selected semantic backend, completed semantic coverage, expansion progress, and locally cached model. Authenticated, verified users can call `POST /api/analyses` with a PDF to receive a job ID; `GET /api/reports/{id}` exposes only that user's progress and completed report. Uploads and report deletion require the session's CSRF token. Jobs interrupted by a restart are marked failed with a retry message. The legacy `/api/check-exact` and `/api/check-plagiarism` routes also require verified authentication and CSRF protection.
 
 Uploads must be valid PDFs up to 25 MB. Scanned PDFs need OCR first. Similarity is evidence for human review, not a determination of misconduct.
 

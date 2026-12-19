@@ -1,5 +1,6 @@
 import uuid
 import os
+import numpy as np
 from contextlib import contextmanager
 from urllib.parse import urlparse
 from fastapi.staticfiles import StaticFiles
@@ -32,7 +33,8 @@ from src.database import check_qdrant_connection
 from src.exact_checker import check_pdf_exact_plagiarism
 
 from src.combined_checker import check_pdf_combined_plagiarism
-from src.semantic_model import semantic_model_cached
+from src.semantic_model import EMBEDDING_SIZE, MODEL_NAME, semantic_model_cached
+from src.semantic_qdrant import get_semantic_status, read_expansion_progress, semantic_backend
 from src.accounts import check_csrf, finish_usage, register_accounts, require_verified_user, reserve_usage
 
 
@@ -83,8 +85,6 @@ UPLOAD_DIR.mkdir(
 # =========================================================
 
 UI_VERSION = "8.0-react"
-
-SEMANTIC_VECTOR_COUNT = 100_000
 
 MAX_FILE_SIZE = 25 * 1024 * 1024
 
@@ -280,124 +280,71 @@ def ui_version():
 # HEALTH CHECK
 # =========================================================
 
+def semantic_database_status():
+    """Describe the selected backend without loading all vectors or the model."""
+    model_ready = semantic_model_cached()
+    threshold_ready = SEMANTIC_THRESHOLD_FILE.exists()
+    try:
+        backend = semantic_backend()
+        if backend == "qdrant":
+            result = dict(get_semantic_status())
+            result.update(model_ready=model_ready, threshold_ready=threshold_ready)
+            result["vectors_ready"] = result.get("vector_count", 0) > 0
+            result["ok"] = bool(result.get("ok") and model_ready and threshold_ready)
+            if not model_ready:
+                result["message"] = "The multilingual E5 model is not cached. Run scripts/cache_model.py."
+            elif not threshold_ready:
+                result["message"] = "The semantic threshold configuration is missing."
+            return result
+        count = 0
+        dimension = None
+        message = "The local semantic index is ready."
+        if SEMANTIC_VECTOR_FILE.exists():
+            try:
+                vectors = np.load(SEMANTIC_VECTOR_FILE, mmap_mode="r", allow_pickle=False)
+                if vectors.ndim != 2 or vectors.shape[1] != EMBEDDING_SIZE:
+                    raise ValueError("Semantic vector dimensions do not match the embedding model.")
+                count, dimension = int(vectors.shape[0]), int(vectors.shape[1])
+                del vectors
+            except (OSError, ValueError) as failure:
+                message = str(failure)
+        else:
+            message = "The local semantic vector file is missing."
+        metadata_ready = SEMANTIC_METADATA_FILE.exists()
+        ready = count > 0 and metadata_ready and threshold_ready and model_ready
+        if not ready and count > 0:
+            message = "The local semantic metadata, threshold, or model cache is unavailable."
+        return {"ok": ready, "backend": "numpy", "collection": None,
+                "source_collection": None, "model": MODEL_NAME, "dimension": dimension,
+                "model_ready": model_ready, "vectors_ready": count > 0,
+                "metadata_ready": metadata_ready, "threshold_ready": threshold_ready,
+                "vector_count": count, "indexed_vectors": count,
+                "expansion": read_expansion_progress(), "message": message}
+    except Exception as failure:
+        return {"ok": False, "backend": os.getenv("ASLOOB_SEMANTIC_BACKEND", "numpy"),
+                "model_ready": model_ready, "threshold_ready": threshold_ready,
+                "vectors_ready": False, "metadata_ready": False, "vector_count": 0,
+                "message": str(failure)}
+
+
 @app.get("/api/health")
 def health(user=Depends(require_verified_user)):
-
     try:
-
-        qdrant = (
-            check_qdrant_connection()
-        )
-
+        qdrant = check_qdrant_connection()
     except Exception as error:
-
-        qdrant = {
-            "ok": False,
-            "points": 0,
-            "message": str(error)
-        }
-
-
-    semantic_vectors_ready = (
-        SEMANTIC_VECTOR_FILE.exists()
-    )
-
-    semantic_metadata_ready = (
-        SEMANTIC_METADATA_FILE.exists()
-    )
-
-    semantic_threshold_ready = (
-        SEMANTIC_THRESHOLD_FILE.exists()
-    )
-
-
-    semantic_ready = (
-        semantic_vectors_ready
-        and
-        semantic_metadata_ready
-        and
-        semantic_threshold_ready
-        and semantic_model_cached()
-    )
-
-
-    exact_ready = qdrant.get(
-        "ok",
-        False
-    )
-
-
-    overall_ready = (
-        exact_ready
-        and
-        semantic_ready
-    )
-
-
+        qdrant = {"ok": False, "points": 0, "message": str(error)}
+    semantic = semantic_database_status()
+    overall_ready = bool(qdrant.get("ok") and semantic.get("ok"))
     response = {
-        "ok":
-            overall_ready,
-
-        "mode":
-            "exact_plus_semantic",
-
-        "ui_version":
-            UI_VERSION,
-
-        "exact_database": {
-            "ok":
-                exact_ready,
-
-            "collection":
-                qdrant.get(
-                    "collection"
-                ),
-
-            "points":
-                qdrant.get(
-                    "points",
-                    0
-                ),
-
-            "message":
-                qdrant.get(
-                    "message"
-                )
-        },
-
-        "semantic_database": {
-            "model_ready": semantic_model_cached(),
-            "ok":
-                semantic_ready,
-
-            "vectors_ready":
-                semantic_vectors_ready,
-
-            "metadata_ready":
-                semantic_metadata_ready,
-
-            "threshold_ready":
-                semantic_threshold_ready,
-
-            "vector_count":
-                (
-                    SEMANTIC_VECTOR_COUNT
-                    if semantic_vectors_ready
-                    else 0
-                )
-        }
+        "ok": overall_ready, "mode": "exact_plus_semantic", "ui_version": UI_VERSION,
+        "exact_database": {"ok": bool(qdrant.get("ok")), "collection": qdrant.get("collection"),
+                           "points": qdrant.get("points", 0), "message": qdrant.get("message")},
+        "semantic_database": semantic,
     }
-
-
-    return JSONResponse(
-        content=response,
-        status_code=(
-            200
-            if overall_ready
-            else 503
-        ),
-        headers=NO_CACHE_HEADERS
-    )
+    if not overall_ready:
+        response["detail"] = "Analysis services are not ready. Review the service details below."
+    return JSONResponse(content=response, status_code=200 if overall_ready else 503,
+                        headers=NO_CACHE_HEADERS)
 
 
 # =========================================================
@@ -527,44 +474,10 @@ def require_exact_database():
 # =========================================================
 
 def require_semantic_database():
-
-    missing = []
-
-
-    if not SEMANTIC_VECTOR_FILE.exists():
-
-        missing.append(
-            "semantic_vectors_100k.npy"
-        )
-
-
-    if not SEMANTIC_METADATA_FILE.exists():
-
-        missing.append(
-            "semantic_sample_100k.jsonl"
-        )
-
-
-    if not SEMANTIC_THRESHOLD_FILE.exists():
-
-        missing.append(
-            "semantic_threshold.json"
-        )
-
-
-    if not semantic_model_cached():
-        missing.append("multilingual-e5-small model cache; mount the model cache or run scripts/cache_model.py")
-
-    if missing:
-
-        raise HTTPException(
-            status_code=503,
-            detail=(
-                "Semantic system is missing: "
-                +
-                ", ".join(missing)
-            )
-        )
+    status = semantic_database_status()
+    if not status.get("ok"):
+        raise HTTPException(503, "Semantic system is not ready: " + status.get("message", "Review System status."))
+    return status
 
 
 # =========================================================
@@ -674,8 +587,8 @@ async def check_plagiarism(
     )
 
 
-    # Semantic DB
-    require_semantic_database()
+    # Snapshot available coverage; completed reports preserve their own search count.
+    semantic_coverage = require_semantic_database() or {}
 
 
     upload_path = None
@@ -732,9 +645,11 @@ async def check_plagiarism(
             0
         )
 
-        report[
-            "semantic_database_vectors"
-        ] = SEMANTIC_VECTOR_COUNT
+        report.setdefault("semantic_database_vectors", report.get("summary", {}).get(
+            "semantic_database_vectors", semantic_coverage.get("vector_count")))
+        report.setdefault("semantic_database_backend", semantic_coverage.get("backend"))
+        report.setdefault("semantic_database_collection", semantic_coverage.get("collection"))
+        report.setdefault("semantic_source_collection", semantic_coverage.get("source_collection"))
 
 
         summary = report.get(

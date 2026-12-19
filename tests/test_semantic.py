@@ -34,6 +34,7 @@ def test_ut12_cosine_normalized_vectors(a,b,expected):
 
 
 def test_ut11_local_vector_retrieval(monkeypatch, tmp_path):
+    monkeypatch.setenv('ASLOOB_SEMANTIC_BACKEND', 'numpy')
     vectors = np.array([[1,0],[0,1],[-1,0]], dtype=np.float32)
     encoder = Mock()
     encoder.encode.return_value = np.array([[1,0]], dtype=np.float32)
@@ -55,6 +56,7 @@ def test_ut11_empty_query():
 
 
 def test_ut11_dimension_mismatch(monkeypatch):
+    monkeypatch.setenv('ASLOOB_SEMANTIC_BACKEND', 'numpy')
     encoder = Mock()
     encoder.encode.return_value = np.array([[1,0]], dtype=np.float32)
     monkeypatch.setattr(search, 'get_semantic_model', lambda: encoder)

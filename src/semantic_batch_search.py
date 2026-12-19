@@ -8,6 +8,7 @@ import numpy as np
 from src.semantic_model import (
     get_semantic_model
 )
+from src.semantic_qdrant import semantic_backend, search_semantic_qdrant_batch
 
 
 # =========================================================
@@ -169,6 +170,12 @@ def search_semantic_batch(
     This is much faster than calling semantic search
     separately for every PDF sentence.
     """
+
+    if semantic_backend() == "qdrant":
+        return search_semantic_qdrant_batch(
+            query_texts, top_k=top_k, model_batch_size=model_batch_size,
+            search_batch_size=search_batch_size,
+        )
 
 
     if not query_texts:

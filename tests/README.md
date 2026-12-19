@@ -20,6 +20,8 @@ python -m pytest
 | `test_pdf_and_corpus.py` | PDF extraction, generated Parquet fixtures, corpus reading, and temporary checkpoint behavior. |
 | `test_database_and_exact.py` | Qdrant retrieval contracts, source metadata, exact matching, and simulated connection failures. |
 | `test_semantic.py` | Embedding contracts, NumPy retrieval, metadata, and threshold configuration. |
+| `test_semantic_qdrant.py` | Qdrant semantic retrieval, model/source compatibility, expansion safeguards and resumable progress. |
+| `test_semantic_benchmark.py` | Benchmark fixture integrity, topic isolation, threshold selection and false-match metrics. |
 | `test_combined.py` | Exact-first processing, separate semantic results, scoring, and evidence metadata. |
 
 ## React coverage

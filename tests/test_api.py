@@ -1,9 +1,12 @@
 from io import BytesIO
 from unittest.mock import Mock
 import pytest
+import numpy as np
 from fastapi import HTTPException, UploadFile
 from fastapi.testclient import TestClient
 import app as api
+
+REAL_REQUIRE_SEMANTIC = api.require_semantic_database
 
 
 @pytest.fixture
@@ -158,3 +161,67 @@ def test_empty_legacy_analysis_releases_usage(client, monkeypatch, endpoint, che
     job_id = api.reserve_usage.call_args.args[1]
     api.finish_usage.assert_called_once_with(job_id, succeeded=False)
     assert not list(tmp_path.iterdir())
+
+
+def local_semantic_fixture(monkeypatch, tmp_path, count=7):
+    vectors, metadata, threshold = tmp_path / 'vectors.npy', tmp_path / 'metadata.jsonl', tmp_path / 'threshold.json'
+    np.save(vectors, np.zeros((count, 384), dtype=np.float32))
+    metadata.write_text('{}\n' * count, encoding='utf-8')
+    threshold.write_text('{"semantic_threshold": 0.83}', encoding='utf-8')
+    monkeypatch.setattr(api, 'SEMANTIC_VECTOR_FILE', vectors)
+    monkeypatch.setattr(api, 'SEMANTIC_METADATA_FILE', metadata)
+    monkeypatch.setattr(api, 'SEMANTIC_THRESHOLD_FILE', threshold)
+    monkeypatch.setattr(api, 'semantic_model_cached', lambda: True)
+    monkeypatch.setattr(api, 'read_expansion_progress', lambda: {})
+
+
+def test_health_reports_actual_numpy_rows(client, monkeypatch, tmp_path):
+    local_semantic_fixture(monkeypatch, tmp_path, count=7)
+    monkeypatch.setattr(api, 'semantic_backend', lambda: 'numpy')
+    response = client.get('/api/health')
+    assert response.status_code == 200
+    semantic = response.json()['semantic_database']
+    assert semantic['vector_count'] == 7
+    assert semantic['dimension'] == 384
+    assert semantic['backend'] == 'numpy'
+
+
+def test_qdrant_health_uses_expanding_coverage(client, monkeypatch, tmp_path):
+    local_semantic_fixture(monkeypatch, tmp_path)
+    monkeypatch.setattr(api, 'semantic_backend', lambda: 'qdrant')
+    status = {'ok': True, 'backend': 'qdrant', 'collection': 'asloob_semantic_full',
+              'source_collection': 'asloob_exact_full', 'vector_count': 245678,
+              'indexed_vectors': 230000, 'dimension': 384, 'metadata_ready': True,
+              'expansion': {'status': 'running', 'source_total': 45595328, 'vector_count': 245678}}
+    monkeypatch.setattr(api, 'get_semantic_status', lambda: status)
+    response = client.get('/api/health')
+    assert response.status_code == 200
+    actual = response.json()['semantic_database']
+    assert actual['vector_count'] == 245678
+    assert actual['collection'] == 'asloob_semantic_full'
+    assert actual['expansion']['source_total'] == 45595328
+
+
+def test_unavailable_qdrant_backend_never_falls_back_to_local_vectors(client, monkeypatch, tmp_path):
+    local_semantic_fixture(monkeypatch, tmp_path, count=7)
+    monkeypatch.setattr(api, 'semantic_backend', lambda: 'qdrant')
+    monkeypatch.setattr(api, 'get_semantic_status', lambda: {
+        'ok': False, 'backend': 'qdrant', 'vector_count': 0, 'message': 'The expansion index is unavailable.'})
+    response = client.get('/api/health')
+    assert response.status_code == 503
+    assert response.json()['semantic_database']['vector_count'] == 0
+    assert response.json()['semantic_database']['backend'] == 'qdrant'
+    with pytest.raises(HTTPException, match='expansion index'):
+        REAL_REQUIRE_SEMANTIC()
+
+
+def test_combined_api_keeps_actual_search_coverage(client, monkeypatch):
+    monkeypatch.setattr(api, 'require_semantic_database', lambda: {
+        'vector_count': 123000, 'backend': 'qdrant', 'collection': 'asloob_semantic_full',
+        'source_collection': 'asloob_exact_full'})
+    monkeypatch.setattr(api, 'check_pdf_combined_plagiarism', lambda _: {
+        'summary': {'total_sentences': 1}, 'semantic_database_vectors': 123456})
+    response = client.post('/api/check-plagiarism', files={'file': ('fixture.pdf', b'%PDF-fixture', 'application/pdf')})
+    assert response.status_code == 200
+    assert response.json()['semantic_database_vectors'] == 123456
+    assert response.json()['semantic_database_collection'] == 'asloob_semantic_full'

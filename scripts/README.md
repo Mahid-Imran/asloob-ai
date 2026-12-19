@@ -10,8 +10,10 @@ Run Python modules from the repository root, for example `python -m scripts.prep
 | `create_full_collection.py` | Initialize a new full exact-reference collection and hash index. Review its target before running it. |
 | `import_full_culturax.py` | Import the CulturaX corpus into the full collection, using a checkpoint belonging to that database. |
 | `prepare_semantic_sample.py` | Build the separate semantic reference metadata from the source corpus. |
-| `generate_semantic_embeddings.py` | Generate vectors for the semantic metadata, with local resume state. |
+| `generate_semantic_embeddings.py` | Generate vectors for the original local semantic metadata, with local resume state. |
+| `expand_semantic_qdrant.py` | Build a resumable larger semantic vector index from the existing exact collection in the same Qdrant database. See the [expansion guide](../docs/SEMANTIC_EXPANSION.md). |
 | `evaluate_semantic_threshold.py` | Evaluate calibration pairs and write the threshold configuration and local evaluation output. |
+| `benchmark_semantic.py` | Read-only Urdu diagnostic benchmark with topic-separated calibration/test metrics and optional live corpus candidate collection. See [validation](../docs/SEMANTIC_VALIDATION.md). |
 | `validate_semantic_index.py` | Check the prepared semantic index with the actual local model and vectors. |
 | `verify_full_collection.py` | Verify the configured full Qdrant collection without importing or replacing data. |
 | `smoke_accounts.py` | Exercise real local signup, Mailpit verification, password recovery, and billing requests. Add `--analysis` for a real PDF check. |

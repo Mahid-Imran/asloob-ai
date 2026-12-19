@@ -4,6 +4,7 @@ import {
   render,
   screen,
   waitFor,
+  within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -13,6 +14,7 @@ import {
   CheckerPage,
   ReportPage,
   ReportsPage,
+  SystemPage,
   exactSimilarity,
   safeSourceURL,
 } from "./WorkspacePages";
@@ -299,5 +301,82 @@ describe("report library", () => {
     await act(async () => resolveOldAccount({ reports: [job] }));
     expect(screen.getByText("Account B.pdf")).toBeInTheDocument();
     expect(screen.queryByText(job.file_name)).not.toBeInTheDocument();
+  });
+});
+
+describe("expanding semantic coverage", () => {
+  const expanding = {
+    ...health,
+    semantic_database: {
+      ok: true,
+      backend: "qdrant",
+      collection: "asloob_semantic_full",
+      source_collection: "asloob_exact_full",
+      vector_count: 245678,
+      metadata_ready: true,
+      threshold_ready: true,
+      expansion: {
+        status: "running",
+        phase: "backfill",
+        source_total: 45595328,
+        source_scanned: 800000,
+        vector_count: 245678,
+        legacy_seeded: 95000,
+        max_points: 1000000,
+        updated_at: "2026-12-06T05:00:00Z",
+      },
+    },
+  };
+  it("shows completed semantic vectors separately from the source corpus and live progress", async () => {
+    api.mockResolvedValue(expanding);
+    mount(SystemPage, "/system");
+    const heading = await screen.findByRole("heading", {
+      name: "Semantic reference index",
+    });
+    const card = heading.closest("section");
+    expect(within(card).getByText("245,678")).toBeInTheDocument();
+    expect(within(card).queryByText("100,000")).not.toBeInTheDocument();
+    expect(
+      within(card).getByText(/Source: asloob_exact_full/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("heading", {
+        name: "Growing coverage from the exact corpus.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("800,000")).toBeInTheDocument();
+    expect(screen.getByText("95,000")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Current stage limit 1,000,000 vectors/),
+    ).toBeInTheDocument();
+  });
+  it("keeps status details visible while a selected semantic index is not ready", async () => {
+    const unavailable = {
+      ...expanding,
+      ok: false,
+      semantic_database: {
+        ...expanding.semantic_database,
+        ok: false,
+        vector_count: 0,
+        message: "Semantic expansion index is not ready yet.",
+      },
+    };
+    api.mockRejectedValue(
+      Object.assign(new Error("Analysis services are not ready."), {
+        status: 503,
+        data: unavailable,
+      }),
+    );
+    mount(SystemPage, "/system");
+    await screen.findByText("Semantic expansion index is not ready yet.");
+    expect(
+      screen.getByRole("heading", {
+        name: "Growing coverage from the exact corpus.",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText("800,000")).toBeInTheDocument();
+    expect(
+      screen.queryByText("The analysis server could not be reached."),
+    ).not.toBeInTheDocument();
   });
 });

@@ -639,6 +639,7 @@ def check_pdf_combined_plagiarism(
     # =====================================================
 
     semantic_search_time = 0.0
+    semantic_report = {}
 
 
     if semantic_candidates:
@@ -1144,8 +1145,7 @@ def check_pdf_combined_plagiarism(
                     2
                 ),
 
-            "semantic_database_vectors":
-                100000,
+            **({"semantic_database_vectors": semantic_report["searched_vectors"]} if "searched_vectors" in semantic_report else {}),
 
             "semantic_search_time_seconds":
                 semantic_search_time

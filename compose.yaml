@@ -10,6 +10,9 @@ services:
       QDRANT_TIMEOUT: "60"
       QDRANT_MAX_RETRIES: "1"
       HF_HOME: /models
+      ASLOOB_SEMANTIC_BACKEND: "${ASLOOB_SEMANTIC_BACKEND:-numpy}"
+      ASLOOB_SEMANTIC_COLLECTION: "${ASLOOB_SEMANTIC_COLLECTION:-asloob_semantic_full}"
+      ASLOOB_SEMANTIC_PROGRESS: /app/data/semantic/qdrant_expansion.json
       ASLOOB_ENV: "${ASLOOB_ENV:-development}"
       ASLOOB_PUBLIC_URL: "${ASLOOB_PUBLIC_URL:-http://127.0.0.1:8000}"
       ASLOOB_AUTH_SECRET: "${ASLOOB_AUTH_SECRET:-}"

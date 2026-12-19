@@ -49,7 +49,7 @@ def register_workspace(app, validate_pdf, save_pdf, delete_pdf, require_exact, r
 
     app.router.add_event_handler("startup", recover_interrupted)
 
-    def analyze(job_id, path, coverage):
+    def analyze(job_id, path, coverage, semantic_coverage):
         with LOCK:
             try:
                 with connection() as db:
@@ -63,7 +63,10 @@ def register_workspace(app, validate_pdf, save_pdf, delete_pdf, require_exact, r
                     report.update(
                         exact_database_collection=coverage.get("collection"),
                         exact_database_points=coverage.get("points", 0),
-                        semantic_database_vectors=report.get("semantic_database_vectors", report["summary"].get("semantic_database_vectors", 100000)),
+                        semantic_database_vectors=report.get("semantic_database_vectors", report["summary"].get("semantic_database_vectors", semantic_coverage.get("vector_count"))),
+                        semantic_database_backend=report.get("semantic_database_backend", semantic_coverage.get("backend")),
+                        semantic_database_collection=report.get("semantic_database_collection", semantic_coverage.get("collection")),
+                        semantic_source_collection=report.get("semantic_source_collection", semantic_coverage.get("source_collection")),
                     )
                     db.execute("UPDATE reports SET status='completed', report=? WHERE id=?", (json.dumps(report, ensure_ascii=False), job_id))
                 finish_usage(job_id, succeeded=True)
@@ -105,7 +108,7 @@ def register_workspace(app, validate_pdf, save_pdf, delete_pdf, require_exact, r
         check_csrf(request)
         validate_pdf(file)
         coverage = await run_in_threadpool(require_exact)
-        await run_in_threadpool(require_semantic)
+        semantic_coverage = await run_in_threadpool(require_semantic) or {}
         with connection() as db:
             count = db.execute("SELECT count(*) FROM reports WHERE status IN ('queued','running')").fetchone()[0]
             user_count = db.execute("SELECT count(*) FROM reports WHERE status IN ('queued','running') AND user_id=?", (user["id"],)).fetchone()[0]
@@ -126,7 +129,7 @@ def register_workspace(app, validate_pdf, save_pdf, delete_pdf, require_exact, r
             finish_usage(job_id, succeeded=False)
             delete_pdf(path)
             raise
-        background.add_task(analyze, job_id, path, coverage)
+        background.add_task(analyze, job_id, path, coverage, semantic_coverage)
         return JSONResponse({"id": job_id, "status": "queued"}, status_code=202)
 
     app.include_router(router)

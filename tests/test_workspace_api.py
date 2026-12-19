@@ -19,6 +19,9 @@ class WorkspaceTests(unittest.TestCase):
         self.saved = []
         self.failure = None
         self.available = True
+        self.checker_vector_count = None
+        self.semantic_coverage = {'vector_count': 234567, 'backend': 'qdrant',
+                                  'collection': 'asloob_semantic_full', 'source_collection': 'asloob_exact_full'}
         self.user = {'id': 'owner-1', 'email': 'owner@example.com', 'email_verified': True}
         self.check_csrf = Mock()
         self.reserve_usage = Mock()
@@ -43,9 +46,12 @@ class WorkspaceTests(unittest.TestCase):
         def check(path):
             if self.failure:
                 raise ValueError(self.failure)
-            return {'summary': {'total_sentences': 1, 'overall_plagiarism_percentage': 0}, 'exact_matches': [], 'semantic_matches': [], 'original': []}
+            report = {'summary': {'total_sentences': 1, 'overall_plagiarism_percentage': 0}, 'exact_matches': [], 'semantic_matches': [], 'original': []}
+            if self.checker_vector_count is not None:
+                report['semantic_database_vectors'] = self.checker_vector_count
+            return report
 
-        self.args = (lambda file: None, save, lambda path: path.unlink(missing_ok=True), ready, ready, check)
+        self.args = (lambda file: None, save, lambda path: path.unlink(missing_ok=True), ready, lambda: dict(self.semantic_coverage), check)
         self.app = FastAPI()
         self.app.dependency_overrides[workspace_api.require_verified_user] = lambda: self.user
         workspace_api.register_workspace(self.app, *self.args)
@@ -70,11 +76,25 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(job['report']['file_name'], 'urdu.pdf')
         self.assertEqual(job['report']['exact_database_collection'], 'asloob_exact_full')
         self.assertEqual(job['report']['exact_database_points'], 45579828)
+        self.assertEqual(job['report']['semantic_database_vectors'], 234567)
+        self.assertEqual(job['report']['semantic_database_collection'], 'asloob_semantic_full')
         self.assertEqual(len(self.client.get('/api/reports').json()['reports']), 1)
         self.assertFalse(self.saved[0].exists())
         self.reserve_usage.assert_called_once_with('owner-1', job['id'], len(b'%PDF-test'))
         self.finish_usage.assert_called_once_with(job['id'], succeeded=True)
         self.check_csrf.assert_called_once()
+
+    def test_report_uses_actual_checker_coverage_when_index_grows(self):
+        self.checker_vector_count = 250000
+        created = self.upload().json()
+        job = self.client.get('/api/reports/' + created['id']).json()
+        self.assertEqual(job['report']['semantic_database_vectors'], 250000)
+
+    def test_missing_semantic_coverage_is_not_invented(self):
+        self.semantic_coverage = {}
+        created = self.upload().json()
+        job = self.client.get('/api/reports/' + created['id']).json()
+        self.assertIsNone(job['report']['semantic_database_vectors'])
 
     def test_failed_job_is_visible_and_upload_removed(self):
         self.failure = 'Unreadable document'

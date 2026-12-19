@@ -67,7 +67,12 @@ function useLiveData(path, { interval = 0, pollWhile } = {}) {
         if (!active || error.name === "AbortError") return;
         setState((previous) => ({
           key,
-          data: previous.key === key ? previous.data : null,
+          data:
+            path === "/api/health" && error.data?.semantic_database
+              ? error.data
+              : previous.key === key
+                ? previous.data
+                : null,
           error: error.message || "This information could not be loaded.",
           loading: false,
         }));
@@ -931,8 +936,16 @@ function Coverage({ report }) {
         <Icon name="Sparkles" size={19} />
         <span>
           Separate semantic index
-          <strong>{count(report.semantic_database_vectors)} embeddings</strong>
-          <small>Meaning-based matching</small>
+          <strong>
+            {report.semantic_database_vectors == null
+              ? "Coverage not recorded"
+              : `${count(report.semantic_database_vectors)} embeddings`}
+          </strong>
+          <small>
+            {report.semantic_database_backend === "qdrant"
+              ? report.semantic_database_collection || "Qdrant semantic index"
+              : "Meaning-based matching"}
+          </small>
         </span>
       </div>
     </section>
@@ -1309,7 +1322,7 @@ export function SystemPage() {
               <h2>
                 {data?.ok
                   ? "Ready for your next document."
-                  : health.error
+                  : health.error && !data
                     ? "The analysis server could not be reached."
                     : "Some services need attention."}
               </h2>
@@ -1372,11 +1385,24 @@ export function SystemPage() {
                 </Badge>
               </div>
               <h2>Semantic reference index</h2>
-              <p>A separate embedding index used to review similar meaning.</p>
+              <p>
+                {semantic.backend === "qdrant"
+                  ? "Embeddings built from the exact corpus in the same Qdrant database."
+                  : "A separate local embedding index used to review similar meaning."}
+              </p>
               <strong className="service-value">
                 {count(semantic.vector_count)}
               </strong>
-              <span className="service-caption">Reference embeddings</span>
+              <span className="service-caption">
+                Available reference embeddings
+              </span>
+              {semantic.backend === "qdrant" && (
+                <div className="service-detail">
+                  Index: {semantic.collection}
+                  <br />
+                  Source: {semantic.source_collection}
+                </div>
+              )}
               <div className="service-detail">
                 {semantic.metadata_ready
                   ? "Metadata ready"
@@ -1388,21 +1414,98 @@ export function SystemPage() {
               </div>
             </section>
           </div>
+          {semantic.expansion?.status && (
+            <section
+              className="panel"
+              aria-labelledby="semantic-expansion-title"
+            >
+              <div className="panel-heading">
+                <div>
+                  <span className="eyebrow">SEMANTIC EXPANSION</span>
+                  <h2 id="semantic-expansion-title">
+                    Growing coverage from the exact corpus.
+                  </h2>
+                  <p>
+                    The completed vector count is separate from the source
+                    corpus size.
+                  </p>
+                </div>
+                <Badge
+                  status={
+                    semantic.expansion.status === "completed"
+                      ? "completed"
+                      : "running"
+                  }
+                >
+                  {String(semantic.expansion.status).replaceAll("_", " ")}
+                </Badge>
+              </div>
+              <div className="report-stat-grid">
+                <div className="report-stat">
+                  <strong>
+                    {count(
+                      semantic.expansion.vector_count ?? semantic.vector_count,
+                    )}
+                  </strong>
+                  <span>Completed vectors in expansion index</span>
+                </div>
+                <div className="report-stat">
+                  <strong>{count(semantic.expansion.source_scanned)}</strong>
+                  <span>Source records scanned</span>
+                </div>
+                <div className="report-stat">
+                  <strong>{count(semantic.expansion.source_total)}</strong>
+                  <span>Records in the exact source</span>
+                </div>
+                <div className="report-stat">
+                  <strong>{count(semantic.expansion.legacy_seeded)}</strong>
+                  <span>Verified existing vectors reused</span>
+                </div>
+              </div>
+              <p className="muted">
+                Phase:{" "}
+                {String(semantic.expansion.phase || "preparing").replaceAll(
+                  "_",
+                  " ",
+                )}
+                {semantic.expansion.updated_at
+                  ? ` ? Checkpoint updated ${date(semantic.expansion.updated_at)}`
+                  : ""}
+                {semantic.expansion.max_points
+                  ? ` ? Current stage limit ${count(semantic.expansion.max_points)} vectors`
+                  : ""}
+              </p>
+              {semantic.expansion.message && (
+                <p className="muted">{semantic.expansion.message}</p>
+              )}
+              {semantic.backend !== "qdrant" && (
+                <Alert kind="info">
+                  Document checks are still using the local semantic index shown
+                  above. The expansion index becomes active only after the
+                  server is configured to use it.
+                </Alert>
+              )}
+            </section>
+          )}
+          {!semantic.ok && semantic.message && (
+            <Alert kind="warning">{semantic.message}</Alert>
+          )}
           <section className="panel system-explanation">
             <div>
               <span className="eyebrow">UNDERSTANDING COVERAGE</span>
               <h2>
                 Different checks.
                 <br />
-                Separate reference sources.
+                Coverage you can verify.
               </h2>
             </div>
             <div>
               <p>
                 The exact checker uses the full configured Qdrant collection.
-                Semantic matching uses its own embedding index; its reference
-                count is shown separately so you can understand what was
-                checked.
+                The expanding semantic index uses sentences from that same
+                database. Only records with completed embeddings are included in
+                semantic search; the whole exact corpus is not counted as
+                semantic coverage.
               </p>
               <p>
                 Each completed report records the reference coverage available
