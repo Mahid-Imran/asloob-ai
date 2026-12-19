@@ -105,6 +105,8 @@ The workstation's Qdrant index reached **1,000,000 vectors** at the last verific
 
 See [semantic validation](docs/SEMANTIC_VALIDATION.md) for the read-only Urdu benchmark, results and known limitations. The initial diagnostic exposed false matches on contradictions and changed facts; the existing threshold was retained pending further validation.
 
+An optional [second-stage meaning verifier](docs/SEMANTIC_VERIFIER.md) can evaluate retrieved semantic candidates and preserve unconfirmed candidates for human review. It is disabled by default while its diagnostic quality and CPU latency are evaluated.
+
 All semantic backends require the model cache and `data/semantic/semantic_threshold.json`. The legacy NumPy backend additionally requires:
 
 - `data/semantic/semantic_sample_100k.jsonl`

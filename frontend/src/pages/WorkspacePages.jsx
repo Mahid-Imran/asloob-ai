@@ -954,12 +954,14 @@ function Coverage({ report }) {
 
 function SentenceMatch({ match }) {
   const semantic = match.type === "semantic",
-    original = match.type === "original";
+    original = match.type === "original",
+    review = match.semantic_review;
+  const sources = review ? [{ url: review.source_url }] : match.sources;
   return (
     <article className={`match-card ${match.type}`}>
       <header className="match-header">
         <Badge status={match.type}>
-          {original ? "Unmatched" : semantic ? "Semantic match" : "Exact match"}
+          {original ? (review ? "Review suggested" : "Unmatched") : semantic ? "Semantic match" : "Exact match"}
         </Badge>
         <span>
           Page {match.page_number ?? "—"}
@@ -975,19 +977,26 @@ function SentenceMatch({ match }) {
       <p className="urdu uploaded-passage" lang="ur" dir="rtl">
         {match.uploaded_sentence}
       </p>
-      {!original && (
+      {review && (
+        <p className="hint">
+          Similar wording was found, but equivalent meaning was not confirmed.
+          Review the candidate below; this does not establish originality.
+        </p>
+      )}
+      {match.semantic_verification && <p className="hint">Passed the additional meaning check. Human review is still required.</p>}
+      {(!original || review) && (
         <>
           <div className="reference-passage">
             <span className="sentence-label">REFERENCE PASSAGE</span>
             <p className="urdu" lang="ur" dir="rtl">
-              {match.matched_text}
+              {review ? review.candidate_text : match.matched_text}
             </p>
           </div>
           <div className="match-sources">
             <Icon name="Link" size={14} />
             <div>
-              {match.sources?.length ? (
-                match.sources.map((source, index) => {
+              {sources?.length ? (
+                sources.map((source, index) => {
                   const href = safeSourceURL(source.url);
                   return href ? (
                     <a
@@ -1122,11 +1131,14 @@ export function ReportPage() {
     ["semantic", report.semantic_matches || []],
     ["original", report.original || []],
   ];
+  const reviewCount = (report.original || []).filter((value) => value.semantic_review).length;
   const matches = groups
     .filter(([type]) =>
-      filter === "all" ? type !== "original" : type === filter,
+      filter === "all" || type === filter,
     )
-    .flatMap(([type, values]) => values.map((value) => ({ ...value, type })));
+    .flatMap(([type, values]) => values
+      .filter((value) => filter !== "all" || type !== "original" || value.semantic_review)
+      .map((value) => ({ ...value, type })));
   function download() {
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
@@ -1240,9 +1252,9 @@ export function ReportPage() {
           {[
             [
               "all",
-              "All matches",
+              reviewCount ? "Matches & review" : "All matches",
               (report.exact_matches?.length || 0) +
-                (report.semantic_matches?.length || 0),
+                (report.semantic_matches?.length || 0) + reviewCount,
             ],
             ["exact", "Exact", report.exact_matches?.length || 0],
             ["semantic", "Semantic", report.semantic_matches?.length || 0],

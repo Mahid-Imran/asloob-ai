@@ -12,6 +12,9 @@ services:
       HF_HOME: /models
       ASLOOB_SEMANTIC_BACKEND: "${ASLOOB_SEMANTIC_BACKEND:-numpy}"
       ASLOOB_SEMANTIC_COLLECTION: "${ASLOOB_SEMANTIC_COLLECTION:-asloob_semantic_full}"
+      ASLOOB_SEMANTIC_VERIFIER: "${ASLOOB_SEMANTIC_VERIFIER:-off}"
+      ASLOOB_VERIFIER_THRESHOLD: "${ASLOOB_VERIFIER_THRESHOLD:-0.88}"
+      ASLOOB_VERIFIER_MODEL_PATH: /app/data/semantic/verifier_model
       ASLOOB_SEMANTIC_PROGRESS: /app/data/semantic/qdrant_expansion.json
       ASLOOB_ENV: "${ASLOOB_ENV:-development}"
       ASLOOB_PUBLIC_URL: "${ASLOOB_PUBLIC_URL:-http://127.0.0.1:8000}"
