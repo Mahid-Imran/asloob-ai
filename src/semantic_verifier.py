@@ -15,6 +15,7 @@ MODEL_ID = 'MoritzLaurer/mDeBERTa-v3-base-mnli-xnli'
 MODEL_REVISION = '8adb042d524ecd5c26d3e3ba0e3fbcf7e2d0864c'
 DEFAULT_MODEL_PATH = Path(__file__).resolve().parents[1] / 'data/semantic/verifier_model'
 _runtime = None
+_runtime_key = None
 _lock = threading.Lock()
 
 
@@ -29,6 +30,20 @@ def verifier_mode():
     return mode
 
 
+def verifier_engine():
+    engine = os.getenv('ASLOOB_VERIFIER_ENGINE', 'onnx').strip().lower()
+    if engine not in {'torch', 'onnx'}:
+        raise ValueError('ASLOOB_VERIFIER_ENGINE must be torch or onnx.')
+    return engine
+
+
+def verifier_threads():
+    count = int(os.getenv('ASLOOB_VERIFIER_THREADS', '4'))
+    if not 1 <= count <= 16:
+        raise ValueError('ASLOOB_VERIFIER_THREADS must be between 1 and 16.')
+    return count
+
+
 def verifier_threshold():
     value = float(os.getenv('ASLOOB_VERIFIER_THRESHOLD', '0.88'))
     if not math.isfinite(value) or not 0 <= value <= 1:
@@ -41,7 +56,7 @@ def verifier_status():
     result = {'mode': mode, 'ready': True}
     if mode == 'nli':
         validate_model_files()
-        result.update(model=MODEL_ID, revision=MODEL_REVISION, threshold=verifier_threshold())
+        result.update(model=MODEL_ID, revision=MODEL_REVISION, threshold=verifier_threshold(), engine=verifier_engine())
     return result
 
 
@@ -57,9 +72,8 @@ def verify_search_report(report, queries, cosine_threshold):
     threshold = verifier_threshold()
     if len(report['reports']) != len(queries):
         raise RuntimeError('Semantic response count does not match submitted queries.')
-    eligible, locations = [], []
     reviewed = []
-    for index, (query, entry) in enumerate(zip(queries, report['reports'])):
+    for entry in report['reports']:
         candidates = []
         for match in entry['results']:
             score = float(match['similarity_score'])
@@ -70,26 +84,45 @@ def verify_search_report(report, queries, cosine_threshold):
             candidate = dict(match)
             candidate['verification'] = {'status': 'needs_review', 'reason': 'missing_source_text', 'score': None}
             candidates.append(candidate)
-            if str(match.get('text') or '').strip():
-                locations.append((index, len(candidates) - 1))
-                eligible.append((query, match['text']))
+        candidates.sort(key=lambda c: float(c['similarity_score']), reverse=True)
         reviewed.append(candidates)
-    verification = score_pairs(eligible)
-    if len(verification) != len(locations):
-        raise RuntimeError('Verifier result count does not match candidate count.')
-    for (index, position), evidence in zip(locations, verification):
-        reviewed[index][position]['verification'] = evidence
-    reports = []
-    for entry, candidates in zip(report['reports'], reviewed):
-        accepted = []
-        for candidate in candidates:
-            evidence = candidate['verification']
+
+    # Work down the ranks only for queries that still lack an accepted match.
+    # The cache exists for this request only; text is never retained globally.
+    cache, accepted_by_query = {}, {}
+    scored_count = cache_hits = 0
+    for rank in range(max((len(c) for c in reviewed), default=0)):
+        locations, pending = [], {}
+        for index, candidates in enumerate(reviewed):
+            if index in accepted_by_query or rank >= len(candidates):
+                continue
+            candidate = candidates[rank]
+            source = candidate.get('text')
+            if not isinstance(source, str) or not source.strip():
+                continue
+            key = (queries[index], source)
+            locations.append((index, candidate, key))
+            if key in cache or key in pending:
+                cache_hits += 1
+            else:
+                pending[key] = None
+        if pending:
+            verification = score_pairs(list(pending))
+            if len(verification) != len(pending):
+                raise RuntimeError('Verifier result count does not match candidate count.')
+            cache.update(zip(pending, verification))
+            scored_count += len(pending)
+        for index, candidate, key in locations:
+            evidence = cache[key]
+            candidate['verification'] = evidence
             score = evidence.get('score')
             if score is not None and not math.isfinite(score):
                 raise ValueError('Verifier score must be finite.')
             if evidence['status'] == 'scored' and score is not None and score >= threshold:
-                accepted.append(candidate)
-        accepted.sort(key=lambda c: float(c['similarity_score']), reverse=True)
+                accepted_by_query[index] = candidate
+    reports = []
+    for index, (entry, candidates) in enumerate(zip(report['reports'], reviewed)):
+        accepted = [accepted_by_query[index]] if index in accepted_by_query else []
         review = None
         if candidates and not accepted:
             best = max(candidates, key=lambda c: float(c['similarity_score']))
@@ -98,34 +131,56 @@ def verify_search_report(report, queries, cosine_threshold):
                       'cosine_score': best['similarity_score'], 'verification': best['verification']}
         reports.append(dict(entry, results=accepted, verification_review=review))
     return dict(report, reports=reports, verifier={'mode': 'nli', 'model': MODEL_ID,
-                'revision': MODEL_REVISION, 'threshold': threshold, 'candidate_limit': candidate_limit(),
-                'scored_candidates': len(eligible), 'elapsed_seconds': round(time.perf_counter() - started, 4)})
+                'revision': MODEL_REVISION, 'engine': verifier_engine(), 'threshold': threshold, 'candidate_limit': candidate_limit(),
+                'scored_candidates': scored_count, 'reused_scores': cache_hits,
+                'elapsed_seconds': round(time.perf_counter() - started, 4)})
 
 
 def validate_model_files():
     directory = model_path()
-    required = ('config.json', 'model.safetensors', 'tokenizer.json', 'asloob_verifier.json')
+    engine = verifier_engine()
+    weights = 'onnx/model.onnx' if engine == 'onnx' else 'model.safetensors'
+    required = ('config.json', weights, 'tokenizer.json', 'asloob_verifier.json')
     if not all((directory / name).is_file() for name in required):
         raise RuntimeError('Semantic verifier is not cached. Run scripts/cache_semantic_verifier.py first.')
     metadata = json.loads((directory / 'asloob_verifier.json').read_text(encoding='utf-8'))
     if metadata != {'model': MODEL_ID, 'revision': MODEL_REVISION}:
         raise RuntimeError('Semantic verifier model revision does not match the configured implementation.')
+    if engine == 'onnx':
+        import importlib.util
+        if importlib.util.find_spec('onnxruntime') is None:
+            raise RuntimeError('ONNX Runtime is not installed. Install the project requirements first.')
+        verifier_threads()
     return directory
 
 
 def get_runtime():
-    global _runtime
+    global _runtime, _runtime_key
+    engine = verifier_engine()
+    key = (str(model_path().resolve()), engine, verifier_threads() if engine == 'onnx' else None)
     with _lock:
-        if _runtime is None:
-            from transformers import AutoTokenizer, AutoModelForSequenceClassification
+        if _runtime is None or _runtime_key != key:
+            from transformers import AutoTokenizer
             directory = validate_model_files()
             tokenizer = AutoTokenizer.from_pretrained(directory, local_files_only=True, trust_remote_code=False)
-            model = AutoModelForSequenceClassification.from_pretrained(
-                directory, local_files_only=True, use_safetensors=True, trust_remote_code=False).eval()
-            labels = {str(name).lower(): int(index) for index, name in model.config.id2label.items()}
+            config = json.loads((directory / 'config.json').read_text(encoding='utf-8'))
+            labels = {str(name).lower(): int(index) for index, name in config['id2label'].items()}
             if set(labels) != {'entailment', 'neutral', 'contradiction'}:
                 raise RuntimeError('Verifier label mapping is incompatible.')
+            if engine == 'onnx':
+                import onnxruntime as ort
+                options = ort.SessionOptions()
+                options.intra_op_num_threads = verifier_threads()
+                options.inter_op_num_threads = 1
+                options.add_session_config_entry('session.intra_op.allow_spinning', '0')
+                model = ort.InferenceSession(str(directory / 'onnx/model.onnx'),
+                                            sess_options=options, providers=['CPUExecutionProvider'])
+            else:
+                from transformers import AutoModelForSequenceClassification
+                model = AutoModelForSequenceClassification.from_pretrained(
+                    directory, local_files_only=True, use_safetensors=True, trust_remote_code=False).eval()
             _runtime = tokenizer, model, labels
+            _runtime_key = key
     return _runtime
 
 
@@ -133,7 +188,7 @@ def score_pairs(pairs, batch_size=4):
     """Score (query, source) pairs with no silent truncation or network access."""
     if not pairs:
         return []
-    import torch
+    engine = verifier_engine()
     tokenizer, model, labels = get_runtime()
     if batch_size < 1:
         raise ValueError('Verifier batch size must be positive.')
@@ -145,7 +200,7 @@ def score_pairs(pairs, batch_size=4):
                 raise ValueError('Verifier requires nonempty query and source text.')
         directions = [(a, b) for a, b in chunk] + [(b, a) for a, b in chunk]
         encoded = tokenizer([p[0] for p in directions], [p[1] for p in directions],
-                            padding=True, truncation=False, return_tensors='pt')
+                            padding=True, truncation=False, return_tensors='np' if engine == 'onnx' else 'pt')
         # Long sentences are left for review rather than scored on partial text.
         if encoded['input_ids'].shape[1] > min(tokenizer.model_max_length, 512):
             if len(chunk) > 1:
@@ -154,8 +209,22 @@ def score_pairs(pairs, batch_size=4):
             else:
                 results.append({'status': 'needs_review', 'reason': 'input_too_long', 'score': None})
             continue
-        with torch.inference_mode():
-            probabilities = model(**encoded).logits.softmax(dim=-1).cpu().tolist()
+        if engine == 'onnx':
+            import numpy as np
+            feeds = {}
+            for input_info in model.get_inputs():
+                if input_info.name not in encoded or input_info.type != 'tensor(int64)':
+                    raise RuntimeError('ONNX verifier input signature is incompatible.')
+                feeds[input_info.name] = np.asarray(encoded[input_info.name], dtype=np.int64)
+            logits = np.asarray(model.run(['logits'], feeds)[0], dtype=np.float64)
+            if logits.shape != (len(directions), 3) or not np.isfinite(logits).all():
+                raise RuntimeError('ONNX verifier returned invalid logits.')
+            probabilities = np.exp(logits - logits.max(axis=1, keepdims=True))
+            probabilities = (probabilities / probabilities.sum(axis=1, keepdims=True)).tolist()
+        else:
+            import torch
+            with torch.inference_mode():
+                probabilities = model(**encoded).logits.softmax(dim=-1).cpu().tolist()
         for index in range(len(chunk)):
             forward, reverse = probabilities[index], probabilities[index + len(chunk)]
             if not all(math.isfinite(p) for p in forward + reverse):
@@ -164,5 +233,5 @@ def score_pairs(pairs, batch_size=4):
                             'forward_entailment': forward[labels['entailment']],
                             'reverse_entailment': reverse[labels['entailment']],
                             'contradiction_score': max(forward[labels['contradiction']], reverse[labels['contradiction']]),
-                            'model': MODEL_ID, 'revision': MODEL_REVISION})
+                            'model': MODEL_ID, 'revision': MODEL_REVISION, 'engine': engine})
     return results

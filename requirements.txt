@@ -12,3 +12,4 @@ argon2-cffi
 google-auth[requests]
 email-validator
 httpx
+onnxruntime==1.32.0

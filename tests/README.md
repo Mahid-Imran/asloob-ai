@@ -23,6 +23,10 @@ python -m pytest
 | `test_semantic_qdrant.py` | Qdrant semantic retrieval, model/source compatibility, expansion safeguards and resumable progress. |
 | `test_semantic_benchmark.py` | Benchmark fixture integrity, topic isolation, threshold selection and false-match metrics. |
 | `test_semantic_verifier.py` | Bidirectional verification, rejected-candidate evidence, second-candidate selection, model failures, long inputs and configuration validation. |
+
+`conftest.py` isolates verifier settings from the developer's private `.env`.
+Tests explicitly enable NLI when needed; ordinary functional tests never load
+production verifier weights merely because the local website enables them.
 | `test_combined.py` | Exact-first processing, separate semantic results, scoring, and evidence metadata. |
 
 ## React coverage

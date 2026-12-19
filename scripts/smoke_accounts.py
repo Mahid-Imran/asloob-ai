@@ -18,7 +18,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--analysis", action="store_true")
     parser.add_argument("--pdf", default="test_pdfs/asloob_combined_web_test.pdf")
+    parser.add_argument("--expect-verifier-engine", choices=['torch', 'onnx'])
     args = parser.parse_args()
+    if args.expect_verifier_engine and not args.analysis:
+        parser.error('--expect-verifier-engine requires --analysis')
     base = os.getenv("ASLOOB_URL", "http://127.0.0.1:8000").rstrip("/")
     mailbox = os.getenv("ASLOOB_MAILPIT_URL", "http://127.0.0.1:8025").rstrip("/")
     for url in (base, mailbox):
@@ -109,6 +112,7 @@ def main():
         assert ready and ready["ok"], "Analysis services are not ready."
         exact = ready["exact_database"]
         assert exact["collection"] == "asloob_exact_full" and exact["points"] >= 45_000_000
+        analysis_started = time.perf_counter()
         with Path(args.pdf).open("rb") as document:
             upload = first.post("/api/analyses", files={"file": (Path(args.pdf).name, document, "application/pdf")})
         assert upload.status_code == 202, f"Analysis upload: HTTP {upload.status_code}"
@@ -123,6 +127,12 @@ def main():
             time.sleep(2)
         assert job["status"] == "completed", "The real PDF analysis did not complete."
         summary = job["report"]["summary"]
+        analysis_seconds = round(time.perf_counter() - analysis_started, 2)
+        if args.expect_verifier_engine:
+            verification = summary.get('semantic_verifier', {})
+            assert verification.get('engine') == args.expect_verifier_engine, 'The requested verifier engine was not used.'
+            print(f"Verifier: {verification['engine']}; {verification.get('scored_candidates', 0)} unique candidates; "
+                  f"{verification.get('reused_scores', 0)} reused scores; {verification.get('elapsed_seconds', 0)} seconds.", flush=True)
         assert summary["total_sentences"] > 0
         assert summary["similarity_basis"] == "exact_matches_only"
         assert summary["overall_plagiarism_percentage"] == summary["exact_plagiarism_percentage"]
@@ -130,6 +140,7 @@ def main():
         assert first.get("/api/billing").json()["usage"]["used"] == 1
         assert any(row["id"] == job_id for row in first.get("/api/reports").json()["reports"])
         print(f"PASS: real PDF, {exact['points']:,} Qdrant records, private saved report, quota accounting; exact {summary['exact_plagiarism_percentage']}%, separate semantic {summary['semantic_plagiarism_percentage']}%.", flush=True)
+        print(f"Timing: {summary['total_words']} checked words, {analysis_seconds} seconds including submission and polling.", flush=True)
 
     call(first, "/api/auth/logout", {})
     assert first.get("/api/auth/me").status_code == 401
