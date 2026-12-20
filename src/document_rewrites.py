@@ -136,11 +136,18 @@ def register_document_rewrites(app, require_exact, require_semantic):
                 if failed:
                     break  # No automatic provider retries or further calls after failure.
             ready = any(item['status'] == 'ready' for item in items)
+            for item in items:
+                if item['status'] == 'queued':
+                    item['status'] = 'skipped'
+                    item['error'] = 'Not attempted because an earlier sentence failed. The original text is unchanged.'
             status = ('partial' if ready else 'failed') if failed else 'completed'
+            message = None
+            if failed:
+                message = ('Some sentences were not rewritten. You may use completed suggestions and keep the rest unchanged.' if ready else
+                           'No replacements were generated. Your document is unchanged. Select the sentences again to start a new run when the service is available.')
             with connection() as db:
                 db.execute('UPDATE rewrites SET status=?,items=?,error=? WHERE id=?',
-                           (status, json.dumps(items, ensure_ascii=False),
-                            'Some sentences were not rewritten. You may use completed suggestions and keep the rest unchanged.' if failed else None, job_id))
+                           (status, json.dumps(items, ensure_ascii=False), message, job_id))
 
     @router.get('/{report_id}/improvements')
     def review(report_id: str, user=Depends(require_verified_user)):

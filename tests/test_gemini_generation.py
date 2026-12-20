@@ -64,6 +64,15 @@ def test_missing_key_makes_no_request(monkeypatch):
         gemini.generate('اصل متن', [], 1, [])
 
 
+def test_temporary_provider_failure_logs_only_status(configured, monkeypatch, caplog):
+    transport(monkeypatch, lambda _: httpx.Response(503, text='fixture-private-key private prompt'))
+    with pytest.raises(gemini.GenerationError, match='temporarily unavailable'):
+        gemini.generate('اصل متن', [], 1, [])
+    assert 'HTTP 503' in caplog.text
+    assert 'fixture-private-key' not in caplog.text
+    assert 'private prompt' not in caplog.text
+
+
 @pytest.mark.parametrize('payload', [
     {'status': 'incomplete'}, {'status': 'failed'}, completed([]), completed(['']),
     {'status': 'completed', 'steps': [{'type': 'model_output', 'content': [{'type': 'text', 'text': 'not JSON'}]}]},

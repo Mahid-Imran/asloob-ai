@@ -1,6 +1,7 @@
 """Server-only Gemini structured generation. No credentials or prompts are logged."""
 from dataclasses import dataclass, field
 import json
+import logging
 import os
 import re
 
@@ -8,6 +9,7 @@ import httpx
 
 ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/interactions'
 API_REVISION = '2026-05-20'
+logger = logging.getLogger(__name__)
 
 
 class GenerationError(RuntimeError):
@@ -80,10 +82,17 @@ def generate(text, references, alternatives, protected_terms):
         with httpx.Client(timeout=httpx.Timeout(120, connect=10), follow_redirects=False) as client:
             with client.stream('POST', ENDPOINT, headers={'x-goog-api-key': config.api_key,
                                 'Api-Revision': API_REVISION, 'Content-Type': 'application/json'}, json=body) as response:
+                if not response.is_success:
+                    # Keep diagnostics useful without logging bodies, text or credentials.
+                    logger.warning('Gemini generation returned HTTP %d', response.status_code)
                 if response.status_code in {401, 403}:
                     raise GenerationError('Gemini could not authenticate. Ask the administrator to check the API key and model access.')
                 if response.status_code == 429:
                     raise GenerationError('Gemini quota is currently unavailable. Wait before trying again.')
+                if response.status_code in {400, 404, 422}:
+                    raise GenerationError('Gemini rejected the request or configured model. Ask the administrator to check the integration.')
+                if response.status_code >= 500:
+                    raise GenerationError('Gemini is temporarily unavailable. Your text is unchanged. Try the selected sentences again later.')
                 if not response.is_success:
                     raise GenerationError('The Gemini service could not complete this request. Please retry later.')
                 payload = bytearray()

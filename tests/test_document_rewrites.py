@@ -123,3 +123,14 @@ def test_report_deletion_is_blocked_during_generation(site):
     with pytest.raises(HTTPException) as failure:
         module.ensure_deletable(REPORT_ID, 'owner')
     assert failure.value.status_code == 409
+
+
+def test_total_failure_does_not_claim_completed_suggestions(site):
+    site['generate'].side_effect = module.gemini.GenerationError('Gemini is temporarily unavailable.')
+    created = site['client'].post(base() + '/rewrites', json={'sentence_ids': [0, 2]})
+    job = site['client'].get(base() + '/rewrites/' + created.json()['id']).json()
+    assert job['status'] == 'failed'
+    assert 'No replacements were generated' in job['error']
+    assert job['items'][1]['status'] == 'skipped'
+    assert 'Not attempted' in job['items'][1]['error']
+    assert site['generate'].call_count == 1
