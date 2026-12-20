@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 import re
 import secrets
+import sqlite3
 import time
 from xml.etree import ElementTree as ET
 import zipfile
@@ -16,6 +17,7 @@ import httpx
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true', help='Allow Gemini document inspection and one selected-sentence rewrite using a public fixture')
+    parser.add_argument('--reuse-test-accounts', action='store_true', help='Reset two existing local document test accounts through Mailpit, avoiding repeated signup requests')
     args = parser.parse_args()
     if not args.live:
         parser.error('Pass --live to authorize the public-fixture provider call.')
@@ -33,19 +35,32 @@ def main():
             raise AssertionError('Local website did not become ready.')
         time.sleep(1)
 
+    if args.reuse_test_accounts:
+        with sqlite3.connect('data/workspace/accounts.sqlite3') as db:
+            existing = [row[0] for row in db.execute("SELECT email FROM users WHERE name=? ORDER BY created_at DESC", ('Document integration test',))
+                        if re.fullmatch(r'document-[0-9a-f]{12}@gmail.com', row[0])][:2]
+        assert len(existing) == 2, 'Two local document test accounts are required.'
+
     def signup(client):
-        address = f'document-{secrets.token_hex(6)}@gmail.com'
+        address = existing.pop(0) if args.reuse_test_accounts else f'document-{secrets.token_hex(6)}@gmail.com'
+        password = secrets.token_urlsafe(24)
         client.headers['X-CSRF-Token'] = client.get('/api/auth/csrf').json()['csrf_token']
-        response = client.post('/api/auth/signup', json={'name': 'Document integration test', 'email': address, 'password': secrets.token_urlsafe(24)})
-        assert response.status_code == 201, f'Signup HTTP {response.status_code}'
-        client.headers['X-CSRF-Token'] = response.json()['csrf_token']
+        if args.reuse_test_accounts:
+            response = client.post('/api/auth/forgot-password', json={'email': address})
+            assert response.status_code == 200, f'Test account recovery HTTP {response.status_code}'
+        else:
+            response = client.post('/api/auth/signup', json={'name': 'Document integration test', 'email': address, 'password': password})
+            assert response.status_code == 201, f'Signup HTTP {response.status_code}'
+            client.headers['X-CSRF-Token'] = response.json()['csrf_token']
+        subject = 'Reset your Asloob password' if args.reuse_test_accounts else 'Verify your Asloob email'
+        route = 'reset-password' if args.reuse_test_accounts else 'verify-email'
         token = None
         for _ in range(15):
             for message in mail.get('/api/v1/messages', params={'limit': 100}).json()['messages']:
-                if message['Subject'] != 'Verify your Asloob email' or not any(item['Address'].lower() == address for item in message.get('To', [])):
+                if message['Subject'] != subject or not any(item['Address'].lower() == address for item in message.get('To', [])):
                     continue
                 detail = mail.get('/api/v1/message/' + message['ID']).json()
-                match = re.search(r'/#verify-email\?token=([A-Za-z0-9_-]+)', detail.get('Text', ''))
+                match = re.search(r'/#' + route + r'\?token=([A-Za-z0-9_-]+)', detail.get('Text', ''))
                 if match:
                     token = match.group(1)
                     break
@@ -53,7 +68,13 @@ def main():
                 break
             time.sleep(1)
         assert token, 'Development verification email missing.'
-        assert client.post('/api/auth/verify-email', json={'token': token}).status_code == 200
+        if args.reuse_test_accounts:
+            assert client.post('/api/auth/reset-password', json={'token': token, 'password': password}).status_code == 200
+            client.headers['X-CSRF-Token'] = client.get('/api/auth/csrf').json()['csrf_token']
+            response = client.post('/api/auth/login', json={'email': address, 'password': password})
+            assert response.status_code == 200, f'Test account login HTTP {response.status_code}'
+        else:
+            assert client.post('/api/auth/verify-email', json={'token': token}).status_code == 200
         client.headers['X-CSRF-Token'] = client.get('/api/auth/csrf').json()['csrf_token']
 
     def wait(path):
@@ -68,6 +89,7 @@ def main():
 
     signup(first)
     signup(other)
+    usage_before = first.get('/api/billing').json()['usage']['used']
     fixture = Path('test_pdfs/asloob_combined_web_test.pdf')
     started = time.perf_counter()
     with fixture.open('rb') as source:
@@ -120,7 +142,7 @@ def main():
             expected.append('')  # Explicit source page break paragraph.
         expected.extend(page['text'].split('\n'))
     assert paragraphs == expected, 'The DOCX must preserve all unselected extracted text.'
-    assert first.get('/api/billing').json()['usage']['used'] == 1
+    assert first.get('/api/billing').json()['usage']['used'] == usage_before + 1
     output = Path('output/document_rewrite_live.docx')
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(response.content)

@@ -77,7 +77,9 @@ unused if an earlier sentence fails. PDF analysis allowance is charged only
 for the original successful plagiarism check, not writing/export.
 
 Generation runs sequentially under the existing analysis lock. There are no
-automatic provider retries. On failure, finished suggestions remain usable;
+automatic retries of submitted provider requests. Connection establishment may
+be attempted once more before a POST is sent; ambiguous read/write failures are
+never replayed. On failure, finished suggestions remain usable;
 unfinished sentences stay unchanged. Restart recovery marks interrupted runs
 and preserves completed suggestions without repeating requests. Use one API
 worker per workspace, as with the existing background analysis queue.

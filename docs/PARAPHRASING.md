@@ -63,7 +63,11 @@ It sends one bounded request to `v1beta/interactions` with API revision
 `2026-05-20`, a JSON schema, a 1,536-output-token cap and `store=false`.
 Disabling stored interactions is not a promise that Google never retains or
 processes request data under its service terms. Timeouts and provider errors
-are not automatically retried, avoiding duplicate billable requests.
+are not automatically retried, avoiding duplicate billable requests. The client
+allows one reconnection only after a connection-establishment error or timeout,
+before the generation POST has been transmitted. Connection timeout is 20 seconds;
+response timeout is 120 seconds. Read/write errors, HTTP errors and invalid
+responses never trigger a replay. Logs record only error classes and HTTP status.
 
 Cache the local meaning verifier and provide the existing Qdrant assets:
 

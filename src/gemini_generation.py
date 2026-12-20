@@ -80,10 +80,10 @@ def parse_response(data):
     return values
 
 
-def request_json(body):
+def _request_json_once(body):
     config = settings()
     try:
-        with httpx.Client(timeout=httpx.Timeout(120, connect=10), follow_redirects=False) as client:
+        with httpx.Client(timeout=httpx.Timeout(120, connect=20), follow_redirects=False) as client:
             with client.stream('POST', ENDPOINT, headers={'x-goog-api-key': config.api_key,
                                 'Api-Revision': API_REVISION, 'Content-Type': 'application/json'}, json=body) as response:
                 if not response.is_success:
@@ -108,11 +108,27 @@ def request_json(body):
                     data = json.loads(payload)
                 except (ValueError, TypeError):
                     raise GenerationError('Gemini returned an unreadable result. Please retry.') from None
-    except httpx.TimeoutException:
-        raise GenerationError('Gemini timed out. Try shorter text or retry later.') from None
-    except httpx.HTTPError:
-        raise GenerationError('The Gemini service could not be reached. Please retry later.') from None
+    except (httpx.ConnectTimeout, httpx.ConnectError):
+        raise
     return data
+
+
+def request_json(body):
+    # Connect failures occur before the generation POST is transmitted. Never
+    # replay a request after a read/write timeout, HTTP response or parse error.
+    for attempt in range(2):
+        try:
+            return _request_json_once(body)
+        except (httpx.ConnectTimeout, httpx.ConnectError) as failure:
+            logger.warning('Gemini connection attempt %d failed (%s)', attempt + 1, type(failure).__name__)
+            if attempt:
+                raise GenerationError('Could not connect to Gemini after two connection attempts. Your text is unchanged. Check the server internet connection and try again.') from None
+        except httpx.TimeoutException as failure:
+            logger.warning('Gemini response failed (%s); request not retried', type(failure).__name__)
+            raise GenerationError('Gemini did not respond in time. Your text is unchanged. Start a new run when the service is available.') from None
+        except httpx.HTTPError as failure:
+            logger.warning('Gemini request failed (%s); request not retried', type(failure).__name__)
+            raise GenerationError('The Gemini connection was interrupted. Your text is unchanged. Please try again later.') from None
 
 
 def generate(text, references, alternatives, protected_terms):

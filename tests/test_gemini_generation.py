@@ -86,8 +86,44 @@ def test_timeout_and_oversized_response_are_safe(configured, monkeypatch):
     def timeout(request):
         raise httpx.ReadTimeout('fixture-private-key', request=request)
     transport(monkeypatch, timeout)
-    with pytest.raises(gemini.GenerationError, match='timed out'):
+    with pytest.raises(gemini.GenerationError, match='did not respond in time'):
         gemini.generate('اصل متن', [], 1, [])
+
+
+def test_connection_failure_is_retried_once_before_generation(configured, monkeypatch, caplog):
+    calls = []
+    def handler(request):
+        calls.append(request)
+        if len(calls) == 1:
+            raise httpx.ConnectTimeout('fixture-private-key', request=request)
+        return httpx.Response(200, json=completed(['متبادل عبارت']))
+    transport(monkeypatch, handler)
+    assert gemini.generate('اصل متن', [], 1, [])['alternatives'] == ['متبادل عبارت']
+    assert len(calls) == 2
+    assert 'fixture-private-key' not in caplog.text
+
+
+def test_two_connection_failures_stop_with_actionable_error(configured, monkeypatch):
+    calls = []
+    def handler(request):
+        calls.append(request)
+        raise httpx.ConnectError('private transport detail', request=request)
+    transport(monkeypatch, handler)
+    with pytest.raises(gemini.GenerationError, match='two connection attempts'):
+        gemini.generate('اصل متن', [], 1, [])
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize('failure_type', [httpx.ReadTimeout, httpx.WriteTimeout, httpx.ReadError])
+def test_ambiguous_failures_are_never_replayed(configured, monkeypatch, failure_type):
+    calls = []
+    def handler(request):
+        calls.append(request)
+        raise failure_type('private details', request=request)
+    transport(monkeypatch, handler)
+    with pytest.raises(gemini.GenerationError):
+        gemini.generate('اصل متن', [], 1, [])
+    assert len(calls) == 1
 
 
 def test_oversized_response_is_rejected(configured, monkeypatch):
