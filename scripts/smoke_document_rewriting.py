@@ -18,6 +18,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--live', action='store_true', help='Allow Gemini document inspection and one selected-sentence rewrite using a public fixture')
     parser.add_argument('--reuse-test-accounts', action='store_true', help='Reset two existing local document test accounts through Mailpit, avoiding repeated signup requests')
+    parser.add_argument('--test-account-offset', type=int, choices=range(0, 20), default=0, help='Choose a different pair of existing local test accounts while preserving auth limits')
     args = parser.parse_args()
     if not args.live:
         parser.error('Pass --live to authorize the public-fixture provider call.')
@@ -38,7 +39,7 @@ def main():
     if args.reuse_test_accounts:
         with sqlite3.connect('data/workspace/accounts.sqlite3') as db:
             existing = [row[0] for row in db.execute("SELECT email FROM users WHERE name=? ORDER BY created_at DESC", ('Document integration test',))
-                        if re.fullmatch(r'document-[0-9a-f]{12}@gmail.com', row[0])][:2]
+                        if re.fullmatch(r'document-[0-9a-f]{12}@gmail.com', row[0])][args.test_account_offset:args.test_account_offset + 2]
         assert len(existing) == 2, 'Two local document test accounts are required.'
 
     def signup(client):

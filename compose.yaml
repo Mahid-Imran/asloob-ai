@@ -19,7 +19,7 @@ services:
       ASLOOB_VERIFIER_MODEL_PATH: /app/data/semantic/verifier_model
       GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
       ASLOOB_PARAPHRASE_ENABLED: "${ASLOOB_PARAPHRASE_ENABLED:-false}"
-      ASLOOB_PARAPHRASE_MODEL: "${ASLOOB_PARAPHRASE_MODEL:-gemini-helium}"
+      ASLOOB_PARAPHRASE_MODEL: "${ASLOOB_PARAPHRASE_MODEL:-gemini-3.8-flash}"
       ASLOOB_SEMANTIC_PROGRESS: /app/data/semantic/qdrant_expansion.json
       ASLOOB_ENV: "${ASLOOB_ENV:-development}"
       ASLOOB_PUBLIC_URL: "${ASLOOB_PUBLIC_URL:-http://127.0.0.1:8000}"

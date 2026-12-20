@@ -77,9 +77,10 @@ unused if an earlier sentence fails. PDF analysis allowance is charged only
 for the original successful plagiarism check, not writing/export.
 
 Generation runs sequentially under the existing analysis lock. There are no
-automatic retries of submitted provider requests. Connection establishment may
-be attempted once more before a POST is sent; ambiguous read/write failures are
-never replayed. On failure, finished suggestions remain usable;
+unbounded provider retries. Connection establishment may be attempted once more
+before a POST is sent; an explicit HTTP 503 overload response can receive one
+retry after two seconds. Each operation has at most two attempts. Ambiguous
+read/write failures are never replayed. On failure, finished suggestions remain usable;
 unfinished sentences stay unchanged. Restart recovery marks interrupted runs
 and preserves completed suggestions without repeating requests. Use one API
 worker per workspace, as with the existing background analysis queue.
@@ -98,6 +99,12 @@ live inspection and rewriting against the repository's public PDF fixture:
 ```powershell
 .runtime/python312/python.exe scripts/smoke_document_rewriting.py --live
 ```
+
+For repeated local runs, add `--reuse-test-accounts` after two document test
+accounts exist. It uses normal password recovery through local Mailpit for only
+the specifically named `document-<hex>@gmail.com` test accounts; credentials stay
+in memory and signup protections remain enabled. Recovery/login rate limits
+still apply. Never point this development check at a public mail deployment.
 
 This creates local test accounts, checks ownership and explicit approval,
 verifies retained original bytes and every exported paragraph, and writes the

@@ -4,6 +4,7 @@ import json
 import logging
 import os
 import re
+import time
 
 import httpx
 
@@ -14,6 +15,10 @@ logger = logging.getLogger(__name__)
 
 class GenerationError(RuntimeError):
     """A safe error suitable for the private job's status message."""
+
+
+class ServiceUnavailable(GenerationError):
+    """Explicit provider overload response, eligible for one delayed retry."""
 
 
 @dataclass(frozen=True)
@@ -28,7 +33,7 @@ def settings():
     key = os.getenv('GEMINI_API_KEY', '').strip()
     if not key or key.lower().startswith(('your_', 'replace_', 'paste_')):
         raise GenerationError('The administrator needs to connect Google Gemini before paraphrasing is available.')
-    model = os.getenv('ASLOOB_PARAPHRASE_MODEL', 'gemini-helium').strip()
+    model = os.getenv('ASLOOB_PARAPHRASE_MODEL', 'gemini-3.8-flash').strip()
     if not re.fullmatch(r'[A-Za-z0-9._-]{1,100}', model):
         raise GenerationError('The Gemini model configuration is invalid.')
     return Settings(model=model, api_key=key)
@@ -95,6 +100,8 @@ def _request_json_once(body):
                     raise GenerationError('Gemini quota is currently unavailable. Wait before trying again.')
                 if response.status_code in {400, 404, 422}:
                     raise GenerationError('Gemini rejected the request or configured model. Ask the administrator to check the integration.')
+                if response.status_code == 503:
+                    raise ServiceUnavailable('Gemini is temporarily unavailable. Your text is unchanged. Try the selected sentences again later.')
                 if response.status_code >= 500:
                     raise GenerationError('Gemini is temporarily unavailable. Your text is unchanged. Try the selected sentences again later.')
                 if not response.is_success:
@@ -115,10 +122,16 @@ def _request_json_once(body):
 
 def request_json(body):
     # Connect failures occur before the generation POST is transmitted. Never
-    # replay a request after a read/write timeout, HTTP response or parse error.
+    # replay a request after a read/write timeout or parse error. An explicit
+    # overload response gets one delayed retry, as recommended by Google.
     for attempt in range(2):
         try:
             return _request_json_once(body)
+        except ServiceUnavailable:
+            if attempt:
+                raise
+            logger.warning('Gemini unavailable; retrying once after 2 seconds')
+            time.sleep(2)
         except (httpx.ConnectTimeout, httpx.ConnectError) as failure:
             logger.warning('Gemini connection attempt %d failed (%s)', attempt + 1, type(failure).__name__)
             if attempt:

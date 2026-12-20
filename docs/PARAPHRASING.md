@@ -45,7 +45,7 @@ check for the plagiarism workflow is disabled.
 ```dotenv
 GEMINI_API_KEY=replace_with_your_private_key
 ASLOOB_PARAPHRASE_ENABLED=true
-ASLOOB_PARAPHRASE_MODEL=gemini-helium
+ASLOOB_PARAPHRASE_MODEL=gemini-3.8-flash
 ASLOOB_VERIFIER_ENGINE=onnx
 ASLOOB_VERIFIER_THRESHOLD=0.88
 ```
@@ -62,12 +62,17 @@ and [structured-output documentation](https://ai.google.dev/gemini-api/docs/stru
 It sends one bounded request to `v1beta/interactions` with API revision
 `2026-05-20`, a JSON schema, a 1,536-output-token cap and `store=false`.
 Disabling stored interactions is not a promise that Google never retains or
-processes request data under its service terms. Timeouts and provider errors
-are not automatically retried, avoiding duplicate billable requests. The client
+processes request data under its service terms. Read/write timeouts and most
+provider errors are not automatically retried. An explicit HTTP 503 overload
+response receives one retry after two seconds, following Google's guidance.
+The client
 allows one reconnection only after a connection-establishment error or timeout,
 before the generation POST has been transmitted. Connection timeout is 20 seconds;
-response timeout is 120 seconds. Read/write errors, HTTP errors and invalid
-responses never trigger a replay. Logs record only error classes and HTTP status.
+response timeout is 120 seconds. There are at most two attempts per operation,
+including both connection and overload recovery. Read/write errors, other HTTP
+errors and invalid responses never trigger a replay. Provider billing follows
+Google's usage accounting; the preview budget counts logical request units.
+Logs record only error classes and HTTP status.
 
 Cache the local meaning verifier and provide the existing Qdrant assets:
 

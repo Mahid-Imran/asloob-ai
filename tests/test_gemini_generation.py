@@ -11,6 +11,7 @@ def configured(monkeypatch):
     monkeypatch.setenv('GEMINI_API_KEY', 'fixture-private-key')
     monkeypatch.setenv('ASLOOB_PARAPHRASE_ENABLED', 'true')
     monkeypatch.setenv('ASLOOB_PARAPHRASE_MODEL', 'gemini-helium')
+    monkeypatch.setattr(gemini.time, 'sleep', lambda _: None)
 
 
 def transport(monkeypatch, handler):
@@ -64,6 +65,13 @@ def test_missing_key_makes_no_request(monkeypatch):
         gemini.generate('اصل متن', [], 1, [])
 
 
+def test_stable_model_is_default_and_explicit_overrides_are_preserved(configured, monkeypatch):
+    monkeypatch.delenv('ASLOOB_PARAPHRASE_MODEL')
+    assert gemini.settings().model == 'gemini-3.8-flash'
+    monkeypatch.setenv('ASLOOB_PARAPHRASE_MODEL', 'custom-model')
+    assert gemini.settings().model == 'custom-model'
+
+
 def test_temporary_provider_failure_logs_only_status(configured, monkeypatch, caplog):
     transport(monkeypatch, lambda _: httpx.Response(503, text='fixture-private-key private prompt'))
     with pytest.raises(gemini.GenerationError, match='temporarily unavailable'):
@@ -110,6 +118,27 @@ def test_two_connection_failures_stop_with_actionable_error(configured, monkeypa
         raise httpx.ConnectError('private transport detail', request=request)
     transport(monkeypatch, handler)
     with pytest.raises(gemini.GenerationError, match='two connection attempts'):
+        gemini.generate('اصل متن', [], 1, [])
+    assert len(calls) == 2
+
+
+def test_explicit_overload_gets_only_one_retry(configured, monkeypatch):
+    calls = []
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(503) if len(calls) == 1 else httpx.Response(200, json=completed(['متبادل عبارت']))
+    transport(monkeypatch, handler)
+    assert gemini.generate('اصل متن', [], 1, [])['alternatives'] == ['متبادل عبارت']
+    assert len(calls) == 2
+
+
+def test_persistent_overload_stops_after_two_attempts(configured, monkeypatch):
+    calls = []
+    def handler(request):
+        calls.append(request)
+        return httpx.Response(503)
+    transport(monkeypatch, handler)
+    with pytest.raises(gemini.GenerationError, match='temporarily unavailable'):
         gemini.generate('اصل متن', [], 1, [])
     assert len(calls) == 2
 
