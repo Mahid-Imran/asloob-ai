@@ -15,7 +15,7 @@ import httpx
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--live', action='store_true', help='Allow one real Gemini request using a public fixture')
+    parser.add_argument('--live', action='store_true', help='Allow Gemini document inspection and one selected-sentence rewrite using a public fixture')
     args = parser.parse_args()
     if not args.live:
         parser.error('Pass --live to authorize the public-fixture provider call.')
@@ -78,11 +78,18 @@ def main():
     analysis = wait(base_report)
     assert analysis['status'] == 'completed', analysis.get('error')
     assert analysis['document_available'], 'Sentence mapping/source retention failed.'
-    review = first.get(base_report + '/improvements').json()
+    for _ in range(180):
+        review = first.get(base_report + '/improvements').json()
+        if review['inspection']['status'] not in {'not_started', 'queued', 'running'}:
+            break
+        time.sleep(2)
+    assert review['inspection']['status'] == 'completed', review['inspection'].get('error')
+    assert review['inspection']['reviewed_sentences'] == len(analysis['report']['results'])
     assert review['document_available'] and review['generation_configured']
     selected = next(item['sentence_id'] for item in review['suggestions'] if item['eligible'])
     assert review['jobs'] == []  # Reading a report never generates alternatives.
     assert other.get(base_report + '/improvements').status_code == 404
+    assert other.post(base_report + '/inspection').status_code == 404
     response = first.post(base_report + '/rewrites', json={'sentence_ids': [selected]})
     assert response.status_code == 202, f'Rewrite HTTP {response.status_code}: {response.text}'
     job_id = response.json()['id']
@@ -118,11 +125,12 @@ def main():
     output.parent.mkdir(exist_ok=True)
     output.write_bytes(response.content)
     evidence = {'report_id': report_id, 'rewrite_id': job_id, 'selected_sentence_id': selected,
+                'inspection': review['inspection'], 'recommendations': review['suggestions'],
                 'status': job['status'], 'alternative_status': alternative['status'],
                 'exact_summary': analysis['report']['summary'], 'elapsed_seconds': round(time.perf_counter() - started, 2),
                 'checks': ['owner isolation', 'explicit approval', 'original PDF unchanged', 'all unselected extracted text retained', 'single PDF quota unit']}
     Path('output/document_rewrite_live_check.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding='utf-8')
-    print('PASS: PDF analysis -> optional sentence rewrite -> approved DOCX; owner isolation, unchanged text and quota verified.', flush=True)
+    print('PASS: PDF similarity -> automatic Gemini inspection -> optional rewrite -> approved DOCX; owner isolation, unchanged text and quota verified.', flush=True)
     print('DOCX:', output, '; elapsed:', evidence['elapsed_seconds'], 'seconds.', flush=True)
 
 

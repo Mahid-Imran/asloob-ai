@@ -40,6 +40,10 @@ def site(monkeypatch, tmp_path):
     path.mkdir(parents=True)
     (path / 'original.pdf').write_bytes(b'private PDF fixture')
     (path / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
+    _, digest = document_store.load(tmp_path, REPORT_ID)
+    with module.connection() as db:
+        db.execute('INSERT INTO inspections VALUES(?,?,?,?,?,?,?,?,?)', (REPORT_ID, 'owner', '2026-12-20', 'completed', digest,
+                   json.dumps([{'sentence_id': i, 'reason': 'Consider clearer wording.', 'category': 'wording'} for i in [0, 2]]), 3, None, 1))
     user = {'id': 'owner', 'email_verified': True}
     app = FastAPI()
     module.register_document_rewrites(app, Mock(), Mock())

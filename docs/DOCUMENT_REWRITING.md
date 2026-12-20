@@ -1,10 +1,19 @@
 # Report driven document paraphrasing
 
-The main writing workflow starts with an uploaded, text-based Urdu PDF. Open
-its completed plagiarism report, choose **Review improvements**, then select
-up to five suggested sentences. Reading the report or opening this page never
-calls Gemini. Matching text may be a legitimate quotation; suggestions are
+The workflow starts with an uploaded, text-based Urdu PDF. The system first
+saves the similarity report, then automatically queues Gemini inspection of
+every analysed Urdu sentence, including unmatched text. The upload screen
+discloses this hosted processing before submission. Open **Review improvements**
+to see Gemini's recommendations and reasons, then optionally select up to five.
+Reading a saved report never repeats a completed inspection.
+Matching text may be a legitimate quotation; suggestions are
 optional and do not establish misconduct or a need to remove citations.
+
+Gemini inspects clarity, wording, repetition and reference-overlap evidence.
+Inspection returns existing sentence IDs, reasons and categories only; it does
+not generate replacements or modify the file. An empty recommendation list is
+valid. Model-supplied IDs and reasons are validated. Recommendations never
+replace the similarity score or establish that rewriting is necessary.
 
 Click **Paraphrase selected sentences** to send only those sentences and up to
 two relevant reference excerpts per sentence to the configured Gemini provider.
@@ -37,10 +46,11 @@ original upload, never the rewritten download.
   download. Failed source mapping leaves the plagiarism report usable but
   disables rewriting rather than guessing where replacements belong.
 - Private rewrite history lives in `data/workspace/document_rewrites.sqlite3`.
+  The same database stores separate inspection status and recommendations.
   All routes require a verified account and enforce report/job ownership;
   mutations and exports require CSRF protection. Source files are not public.
 - Deleting a finished report removes its retained source and rewrite history.
-  Deletion is blocked while its analysis or rewrite is active. Temporary upload
+  Deletion is blocked while its analysis, inspection or rewrite is active. Temporary upload
   files are removed when analysis finishes. Backups need their own retention policy.
 - Only alternatives generated for that report/run can be exported. The server
   checks the manifest digest and source spans again before applying changes.
@@ -53,8 +63,15 @@ are shared with the short-passage tool; see [provider setup](PARAPHRASING.md).
 Each sentence must fit its 3–80-word, 1,000-character input limit. Overlong
 sentences remain visible with a limitation and cannot be selected.
 
-The document queue permits one active run per user and four globally. Both
-writing tools share a ten-sentence-request hourly preview budget. A document
+Inspection and rewrite queues each permit one active run per user and four
+globally. Inspections and both writing tools share ten request units per hour.
+Inspection batches contain up to 30 analysed Urdu sentences and 12,000 serialized
+characters. Writing review supports up to 200 sentences, 60,000 sentence characters
+and eight batches per document. Larger inputs are explicitly declined for
+review, while their similarity reports remain available; no silent partial
+review is presented as complete. Each batch reserves one request unit.
+Completed inspections are cached. Failed/interrupted reviews can be explicitly
+restarted with **Review document with Gemini**. A document
 run reserves all its selected sentence slots upfront, including slots left
 unused if an earlier sentence fails. PDF analysis allowance is charged only
 for the original successful plagiarism check, not writing/export.
@@ -74,7 +91,7 @@ npm.cmd --prefix frontend run build
 ```
 
 With the local API, Qdrant, Mailpit and Gemini configured, explicitly authorize
-one live request against the repository's public PDF fixture:
+live inspection and rewriting against the repository's public PDF fixture:
 
 ```powershell
 .runtime/python312/python.exe scripts/smoke_document_rewriting.py --live
@@ -83,5 +100,5 @@ one live request against the repository's public PDF fixture:
 This creates local test accounts, checks ownership and explicit approval,
 verifies retained original bytes and every exported paragraph, and writes the
 test DOCX and evidence under ignored `output/`. It consumes one PDF analysis
-for its test account and one provider request. Independent Urdu quality review
+for its test account, the review batch requests and one rewrite request. Independent Urdu quality review
 is still needed; automated meaning checks can miss changed facts.

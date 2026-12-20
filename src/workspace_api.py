@@ -143,6 +143,8 @@ def register_workspace(app, validate_pdf, save_pdf, delete_pdf, require_exact, r
             delete_pdf(path)
             raise
         background.add_task(analyze, job_id, path, coverage, semantic_coverage)
+        from src.document_inspection import after_analysis
+        background.add_task(after_analysis, job_id)
         return JSONResponse({"id": job_id, "status": "queued"}, status_code=202)
 
     app.include_router(router)

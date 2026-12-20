@@ -22,12 +22,12 @@ export function DocumentParaphraseHome() {
     <section className="panel document-workflow-intro">
       <ol className="improvement-steps">
         <li><span>1</span><strong>Upload a PDF</strong><p>Check your text-based Urdu document against the reference corpus.</p></li>
-        <li><span>2</span><strong>Read the report</strong><p>Review exact matches, semantic evidence and source references.</p></li>
+        <li><span>2</span><strong>Read the report and AI review</strong><p>See similarity evidence, then Gemini's sentence recommendations and reasons.</p></li>
         <li><span>3</span><strong>Choose improvements</strong><p>Select sentences to paraphrase and review the proposed wording.</p></li>
         <li><span>4</span><strong>Download DOCX</strong><p>Only approved replacements go into the updated text document.</p></li>
       </ol>
       <Link className="button" to="/checker"><Icon name="FilePlus2" size={18} />Upload PDF and check plagiarism</Link>
-      <p className="hint">Paraphrasing is optional. The plagiarism check does not send text to Gemini or rewrite your document.</p>
+      <p className="hint">After similarity analysis, analysed Urdu sentences are sent to Gemini for a writing review. Rewriting and downloading changes remain optional.</p>
     </section>
     {error && <Alert tone="error">{error}</Alert>}
     <section className="panel document-workflow-intro"><h2>Or start from an existing report</h2>
@@ -49,17 +49,21 @@ export function DocumentImprovementPage() {
   const [revision, setRevision] = useState(0), [jobRevision, setJobRevision] = useState(0);
   const [posting, setPosting] = useState(false), [downloading, setDownloading] = useState(false);
   const [loadingJob, setLoadingJob] = useState(false);
-  const busy = posting || loadingJob || pending(job);
+  const [reviewing, setReviewing] = useState(false);
+  const busy = posting || loadingJob || pending(job) || reviewing || pending(data?.inspection);
   const base = `/api/reports/${encodeURIComponent(reportId)}`;
 
   useEffect(() => { setSelected([]); setApproved({}); setData(null); setError(""); }, [reportId]);
   useEffect(() => {
-    let active = true;
+    let active = true, timer;
     const controller = new AbortController();
     api(`${base}/improvements`, { signal: controller.signal }).then((result) => {
-      if (active) setData(result);
+      if (active) {
+        setData(result);
+        if (pending(result.inspection)) timer = setTimeout(() => setRevision((value) => value + 1), 1500);
+      }
     }).catch((failure) => { if (active && failure.name !== "AbortError") setError(failure.message); });
-    return () => { active = false; controller.abort(); };
+    return () => { active = false; controller.abort(); clearTimeout(timer); };
   }, [base, user.id, revision]);
 
   useEffect(() => {
@@ -83,6 +87,14 @@ export function DocumentImprovementPage() {
 
   function toggle(sentenceId) {
     setSelected((values) => values.includes(sentenceId) ? values.filter((id) => id !== sentenceId) : values.length < 5 ? [...values, sentenceId] : values);
+  }
+  async function inspect() {
+    setError(""); setReviewing(true);
+    try {
+      await api(`${base}/inspection`, { method: "POST" });
+      setRevision((value) => value + 1);
+    } catch (failure) { setError(failure.message); }
+    finally { setReviewing(false); }
   }
   async function generate() {
     setError(""); setNotice(""); setPosting(true);
@@ -115,18 +127,28 @@ export function DocumentImprovementPage() {
       <Alert tone="info">{data.notice}</Alert>
       {!data.document_available && <Alert tone="info">This older report has no retained source document. <Link to="/checker">Upload and analyze the PDF again</Link> before generating an updated file.</Alert>}
       {!data.generation_configured && <Alert tone="info">The administrator needs to connect Gemini before sentence rewriting is available.</Alert>}
+      <section className="panel improvement-selection" aria-label="Gemini document review">
+        <h2>Gemini document review</h2>
+        <p>Gemini reviews all analysed Urdu sentences for unclear wording, repetition and reference overlap. It recommends changes with reasons; it does not rewrite the file at this stage.</p>
+        <p className="hint">Review supports up to 200 sentences and 60,000 characters. Review batches and selected rewrites share the 10-request hourly preview budget.</p>
+        {pending(data.inspection) && <Spinner label="Gemini is inspecting your document. Your similarity report is already available." />}
+        {data.inspection?.status === "completed" && <p>Reviewed {data.inspection.reviewed_sentences} sentences. {data.suggestions.length} recommended for your consideration.</p>}
+        {data.inspection?.error && <Alert tone="error">{data.inspection.error}</Alert>}
+        {!pending(data.inspection) && data.inspection?.status !== "completed" && <button className="button secondary" disabled={busy || !data.document_available || !data.generation_configured} onClick={inspect}>{reviewing ? "Starting review…" : "Review document with Gemini"}</button>}
+      </section>
       <section className="panel improvement-selection" aria-label="Suggested sentences">
-        <h2>Suggested sentences</h2><p>No sentence is selected automatically. Choose up to five for this run. Each selected sentence uses one of the 10 shared preview requests available per hour.</p>
-        {!data.suggestions.length && <p>No sentences were suggested by this report. This does not guarantee originality; review your citations and wording as needed.</p>}
+        <h2>Gemini's suggested sentences</h2><p>No sentence is selected automatically. Choose up to five for this run. Each selected sentence uses one shared preview request.</p>
+        {!data.suggestions.length && data.inspection?.status === "completed" && <p>Gemini did not recommend any sentences for rephrasing. You can keep your document unchanged. This does not guarantee originality; review your citations and wording as needed.</p>}
         {data.suggestions.map((sentence) => <article key={sentence.sentence_id} className="improvement-sentence">
           <label><input type="checkbox" aria-label={`Select sentence ${sentence.sentence_id + 1}`} checked={selected.includes(sentence.sentence_id)}
             disabled={busy || !data.document_available || !sentence.eligible || (selected.length >= 5 && !selected.includes(sentence.sentence_id))}
             onChange={() => toggle(sentence.sentence_id)} /><span>Sentence {sentence.sentence_id + 1} · Page {sentence.page_number}</span></label>
-          <p className="urdu" lang="ur" dir="rtl">{sentence.text}</p><p className="hint">{sentence.reason}</p>
+          <p className="urdu" lang="ur" dir="rtl">{sentence.text}</p><p className="hint">Gemini recommendation: {sentence.reason}</p>
           {sentence.limitation && <p className="rewrite-warning">{sentence.limitation}</p>}
         </article>)}
-        <p className="rewrite-disclosure">Only selected sentences and relevant reference excerpts are sent to Google Gemini after you click Paraphrase. Your other document content is not sent for generation.</p>
+        <p className="rewrite-disclosure">The document review has not changed your file. Only selected sentences and relevant reference excerpts are sent for rewriting when you click Paraphrase. You can leave this page to keep the original unchanged.</p>
         <button className="button" onClick={generate} disabled={busy || !selected.length || !data.document_available || !data.generation_configured}><Icon name="Sparkles" size={18} />{posting ? "Starting…" : `Paraphrase selected sentences (${selected.length})`}</button>
+        <Link className="button secondary" to={`/report/${encodeURIComponent(reportId)}`}>Keep my document unchanged</Link>
       </section>
       {!!data.jobs.length && <div className="button-row document-rewrite-history"><span>Previous rewrite runs:</span>{data.jobs.map((item) => <button key={item.id} className="button secondary small" onClick={() => setParams({ rewrite: item.id })}>{new Date(item.created_at).toLocaleString()} · {item.status}</button>)}</div>}
     </>}

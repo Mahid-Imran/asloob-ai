@@ -13,6 +13,7 @@ from src.accounts import check_csrf, require_verified_user
 from src import document_store, workspace_api, paraphraser
 from src.docx_export import export_docx
 from src import gemini_generation as gemini
+from src import document_inspection
 from src.paraphrase_api import reserve_provider_requests
 
 logger = logging.getLogger(__name__)
@@ -29,6 +30,10 @@ def connection():
         created_at TEXT NOT NULL, status TEXT NOT NULL, manifest_hash TEXT NOT NULL,
         items TEXT NOT NULL, error TEXT)''')
     db.execute('CREATE INDEX IF NOT EXISTS rewrites_owner ON rewrites(user_id,report_id,created_at)')
+    db.execute('''CREATE TABLE IF NOT EXISTS inspections (
+        report_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL,
+        status TEXT NOT NULL, manifest_hash TEXT NOT NULL, recommendations TEXT NOT NULL,
+        reviewed_sentences INTEGER NOT NULL, error TEXT, request_count INTEGER NOT NULL)''')
     try:
         with db:
             yield db
@@ -40,13 +45,15 @@ def ensure_deletable(report_id, user_id):
     with connection() as db:
         row = db.execute("SELECT id FROM rewrites WHERE report_id=? AND user_id=? AND status IN ('queued','running')",
                          (report_id, user_id)).fetchone()
-    if row:
+        inspection = db.execute("SELECT report_id FROM inspections WHERE report_id=? AND user_id=? AND status IN ('queued','running')", (report_id, user_id)).fetchone()
+    if row or inspection:
         raise HTTPException(409, 'Wait for document rewriting to finish before deleting this report.')
 
 
 def delete_for_report(report_id, user_id):
     with connection() as db:
         db.execute('DELETE FROM rewrites WHERE report_id=? AND user_id=?', (report_id, user_id))
+        db.execute('DELETE FROM inspections WHERE report_id=? AND user_id=?', (report_id, user_id))
 
 
 def report_for_user(report_id, user_id):
@@ -59,23 +66,23 @@ def report_for_user(report_id, user_id):
     return row, json.loads(row['report'])
 
 
-def suggestions(report):
+def suggestions(report, recommendations):
+    by_id = {item['sentence_id']: item for item in recommendations}
     output = []
     for index, result in enumerate(report.get('results', [])):
         kind = result.get('classification')
-        if kind not in {'exact', 'semantic'} and not result.get('semantic_review'):
+        recommendation = by_id.get(index)
+        if recommendation is None:
             continue
         text = result['uploaded_sentence']
-        reason = {'exact': 'Wording matches a reference sentence.',
-                  'semantic': 'A meaning-based match was found.'}.get(kind,
-                  'Similar wording was found, but meaning equivalence needs review.')
+        reason = recommendation['reason']
         try:
             paraphraser.validate_input(text)
             eligible, limitation = True, None
         except ValueError as failure:
             eligible, limitation = False, str(failure)
         output.append({'sentence_id': index, 'text': text, 'page_number': result['page_number'],
-                       'classification': kind, 'reason': reason, 'eligible': eligible, 'limitation': limitation,
+                       'classification': kind, 'reason': reason, 'category': recommendation['category'], 'eligible': eligible, 'limitation': limitation,
                        'sources': result.get('sources', [])})
     return output
 
@@ -108,6 +115,7 @@ def register_document_rewrites(app, require_exact, require_semantic):
         with connection() as db:
             db.execute("UPDATE rewrites SET status='interrupted',error=? WHERE status IN ('queued','running')",
                        ('Generation was interrupted. Completed suggestions remain available; unfinished sentences were not changed.',))
+            db.execute("UPDATE inspections SET status='interrupted',error='Document review was interrupted. Start the review again; your original file is unchanged.' WHERE status IN ('queued','running')")
     app.router.add_event_handler('startup', recover)
 
     def run(job_id):
@@ -157,6 +165,7 @@ def register_document_rewrites(app, require_exact, require_semantic):
             with connection() as db:
                 jobs = db.execute('SELECT * FROM rewrites WHERE report_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10',
                                   (report_id, user['id'])).fetchall()
+                inspection = document_inspection.get(report_id, db)
         try:
             gemini.settings()
             configured = True
@@ -164,9 +173,23 @@ def register_document_rewrites(app, require_exact, require_semantic):
             configured = False
         return {'report_id': report_id, 'file_name': row['file_name'], 'document_available': available,
                 'generation_configured': configured,
-                'suggestions': suggestions(report), 'jobs': [public_job(job) for job in jobs],
+                'inspection': document_inspection.public(inspection),
+                'suggestions': suggestions(report, json.loads(inspection['recommendations'])) if inspection and inspection['status'] == 'completed' else [],
+                'jobs': [public_job(job) for job in jobs],
                 'notice': 'Suggestions are optional. Review quotations, citations and meaning before changing wording.',
                 'export_notice': 'DOCX preserves extracted text with only approved replacements. PDF layout, images and non-text elements are not preserved.'}
+
+    @router.post('/{report_id}/inspection', status_code=202)
+    def inspect(report_id: str, request: Request, background: BackgroundTasks, user=Depends(require_verified_user)):
+        check_csrf(request)
+        report_for_user(report_id, user['id'])
+        try:
+            created = document_inspection.queue(report_id, user['id'])
+        except gemini.GenerationError as failure:
+            raise HTTPException(503, str(failure)) from None
+        if created:
+            background.add_task(document_inspection.run, report_id)
+        return {'report_id': report_id, 'queued': created}
 
     @router.post('/{report_id}/rewrites', status_code=202)
     def create(report_id: str, payload: RewriteInput, request: Request, background: BackgroundTasks,
@@ -187,7 +210,11 @@ def register_document_rewrites(app, require_exact, require_semantic):
             if not document_store.available(workspace_api.STORE, report_id):
                 raise HTTPException(409, 'Upload and analyze this PDF again to enable an updated DOCX download.')
             _manifest, digest = document_store.load(workspace_api.STORE, report_id)
-            choices = {item['sentence_id']: item for item in suggestions(report) if item['eligible']}
+            with connection() as db:
+                inspection = document_inspection.get(report_id, db)
+            if not inspection or inspection['status'] != 'completed' or inspection['manifest_hash'] != digest:
+                raise HTTPException(409, 'Complete the Gemini document review before choosing sentences to rewrite.')
+            choices = {item['sentence_id']: item for item in suggestions(report, json.loads(inspection['recommendations'])) if item['eligible']}
             if any(index not in choices for index in payload.sentence_ids):
                 raise HTTPException(422, 'One or more sentences are not eligible for this rewrite preview.')
             items = [{'sentence_id': index, 'text': choices[index]['text'], 'page_number': choices[index]['page_number'],

@@ -631,8 +631,7 @@ export function CheckerPage() {
             </button>
             <p className="privacy-note">
               <Icon name="LockKeyhole" size={14} />
-              Temporary uploads are removed after analysis. Your report stays in
-              your account.
+              After similarity analysis, Gemini reviews your analysed Urdu text for writing suggestions. Your document is changed only after your approval.
             </p>
           </form>
         </section>
@@ -680,7 +679,7 @@ export function CheckerPage() {
               Use selectable Urdu text. Scanned images need OCR first; very
               short passages may be excluded.
             </p>
-            <p>A private source copy is retained with your report for optional document rewriting. Deleting the report removes it.</p>
+            <p>After similarity analysis, analysed Urdu sentences and their match classifications are sent to Google Gemini for writing recommendations. No text changes unless you choose and approve replacements. A private source copy is retained with your report; deleting the report removes it.</p>
           </section>
         </aside>
       </div>
@@ -1239,7 +1238,7 @@ export function ReportPage() {
       </Alert>
       <Coverage report={report} />
       <section className="panel report-improvement-cta">
-        <div><h2>Would you like to improve the wording?</h2><p>Review suggested sentences, choose what to paraphrase, then approve replacements for an updated DOCX. Nothing changes automatically.</p></div>
+        <div><h2>Gemini writing recommendations</h2><p>Gemini reviews your analysed sentences after this similarity check. Open its recommendations and reasons, then choose whether to paraphrase. Your file stays unchanged until you approve replacements.</p></div>
         <Link className="button secondary" to={`/improve/${encodeURIComponent(job.id)}`}><Icon name="Sparkles" size={18} />Review improvements</Link>
       </section>
       <section className="sentence-section">

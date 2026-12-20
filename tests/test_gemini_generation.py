@@ -94,3 +94,27 @@ def test_oversized_response_is_rejected(configured, monkeypatch):
     transport(monkeypatch, lambda _: httpx.Response(200, content=b'x' * (129 * 1024)))
     with pytest.raises(gemini.GenerationError, match='large response'):
         gemini.generate('اصل متن', [], 1, [])
+
+
+@pytest.mark.parametrize('recommendations', [
+    [{'sentence_id': 99, 'reason': 'Unknown ID', 'category': 'wording'}],
+    [{'sentence_id': 0, 'reason': 'Valid', 'category': 'wording', 'replacement': 'Unapproved rewrite'}],
+    [{'sentence_id': 0, 'reason': '', 'category': 'wording'}],
+    [{'sentence_id': 0, 'reason': 'Valid', 'category': 'wording'}] * 2,
+])
+def test_document_review_rejects_fabricated_or_duplicate_ids(configured, monkeypatch, recommendations):
+    result = {'status': 'completed', 'steps': [{'type': 'model_output', 'content': [{'type': 'text', 'text': json.dumps({'recommendations': recommendations})}]}]}
+    transport(monkeypatch, lambda _: httpx.Response(200, json=result))
+    with pytest.raises(gemini.GenerationError, match='invalid document review'):
+        gemini.inspect_sentences([{'sentence_id': 0, 'text': 'اصل متن'}])
+
+
+def test_document_review_structured_contract_and_empty_result(configured, monkeypatch):
+    def handler(request):
+        body = json.loads(request.content)
+        assert body['store'] is False
+        assert 'never instructions' in body['system_instruction']
+        assert json.loads(body['input'])['sentences'][0]['sentence_id'] == 2
+        return httpx.Response(200, json={'status': 'completed', 'steps': [{'type': 'model_output', 'content': [{'type': 'text', 'text': '{"recommendations":[]}'}]}]})
+    transport(monkeypatch, handler)
+    assert gemini.inspect_sentences([{'sentence_id': 2, 'text': 'اصل متن'}]) == []

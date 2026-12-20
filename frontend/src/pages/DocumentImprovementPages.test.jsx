@@ -8,6 +8,7 @@ import { DocumentImprovementPage, DocumentParaphraseHome } from "./DocumentImpro
 vi.mock("../lib/api", () => ({ api: vi.fn() }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ user: { id: "owner" } }) }));
 const review = { file_name: "Urdu.pdf", document_available: true, generation_configured: true, jobs: [],
+  inspection: { status: "completed", reviewed_sentences: 3, error: null },
   notice: "Review citations before changing wording.", export_notice: "PDF layout and images are not preserved.",
   suggestions: [{ sentence_id: 2, page_number: 1, text: "Original third sentence", reason: "Exact match", eligible: true }] };
 const job = { id: "rewrite", status: "completed", items: [{ sentence_id: 2, page_number: 1, text: "Original third sentence", status: "ready",
@@ -61,4 +62,25 @@ it("requires reupload for reports without retained original text", async () => {
   expect(await screen.findByRole("link", { name: /Upload and analyze the PDF again/ })).toHaveAttribute("href", "/checker");
   expect(screen.getByRole("checkbox")).toBeDisabled();
   expect(screen.getByRole("button", { name: /Paraphrase selected/ })).toBeDisabled();
+});
+
+it("offers a Gemini review for existing sources without rewriting anything", async () => {
+  api.mockImplementation(async (path, options) => {
+    if (path.endsWith('/inspection')) return { queued: true };
+    return { ...review, inspection: { status: 'not_started' }, suggestions: [] };
+  });
+  mount();
+  const button = await screen.findByRole('button', { name: 'Review document with Gemini' });
+  expect(api.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
+  await userEvent.click(button);
+  expect(api).toHaveBeenCalledWith('/api/reports/one/inspection', { method: 'POST' });
+  expect(api.mock.calls.some(([path]) => path.endsWith('/rewrites'))).toBe(false);
+});
+
+it("lets users leave a document unchanged when Gemini recommends no changes", async () => {
+  api.mockResolvedValue({ ...review, suggestions: [] });
+  mount();
+  expect(await screen.findByText(/Gemini did not recommend any sentences/)).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Keep my document unchanged' })).toHaveAttribute('href', '/report/one');
+  expect(screen.getByRole('button', { name: /Paraphrase selected/ })).toBeDisabled();
 });
