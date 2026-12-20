@@ -1,5 +1,10 @@
 # Urdu paraphrasing with Gemini and the existing corpus
 
+The main website now uses the [report driven document workflow](DOCUMENT_REWRITING.md):
+upload PDF, review plagiarism evidence, optionally select sentences, approve
+alternatives and download editable DOCX. The short-passage tool described below
+remains available at `/#/rewrite-text`.
+
 This module implements the first working increment of SRS FR19 and FR20: short
 Urdu input, distinct alternatives, original/rewrite comparison, selection/copy,
 private saved history, and explicit generation failures. It is not final
@@ -67,7 +72,7 @@ Cache the local meaning verifier and provide the existing Qdrant assets:
 ```
 
 Restart the FastAPI process after changing `.env`, then open
-`http://127.0.0.1:8000/#/paraphrase`. The verified account route discloses hosted
+`http://127.0.0.1:8000/#/rewrite-text`. The verified account route discloses hosted
 processing before submission. No provider key is returned by the configuration
 API. Compose passes the backend variables without exposing them to React.
 

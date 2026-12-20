@@ -680,6 +680,7 @@ export function CheckerPage() {
               Use selectable Urdu text. Scanned images need OCR first; very
               short passages may be excluded.
             </p>
+            <p>A private source copy is retained with your report for optional document rewriting. Deleting the report removes it.</p>
           </section>
         </aside>
       </div>
@@ -1237,6 +1238,10 @@ export function ReportPage() {
         confidence threshold: {percent(summary.semantic_threshold_percentage)}.
       </Alert>
       <Coverage report={report} />
+      <section className="panel report-improvement-cta">
+        <div><h2>Would you like to improve the wording?</h2><p>Review suggested sentences, choose what to paraphrase, then approve replacements for an updated DOCX. Nothing changes automatically.</p></div>
+        <Link className="button secondary" to={`/improve/${encodeURIComponent(job.id)}`}><Icon name="Sparkles" size={18} />Review improvements</Link>
+      </section>
       <section className="sentence-section">
         <div className="panel-heading">
           <div>

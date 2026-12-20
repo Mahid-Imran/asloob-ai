@@ -138,7 +138,7 @@ export function PublicLayout() {
 const navigation = [
   ["/dashboard", "LayoutDashboard", "Overview"],
   ["/checker", "FilePlus2", "New analysis"],
-  ["/paraphrase", "Languages", "Urdu paraphrasing"],
+  ["/paraphrase", "Languages", "Document paraphrasing"],
   ["/reports", "Files", "My reports"],
   ["/billing", "CreditCard", "Plan & usage"],
   ["/account", "UserRound", "My account"],
@@ -148,6 +148,8 @@ const titles = {
   dashboard: "Overview",
   checker: "New analysis",
   paraphrase: "Urdu paraphrasing",
+  "rewrite-text": "Short text rewriting",
+  improve: "Document improvements",
   reports: "My reports",
   report: "Originality report",
   billing: "Plan & usage",

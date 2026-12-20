@@ -1,0 +1,125 @@
+from datetime import datetime, timezone
+from io import BytesIO
+import json
+from unittest.mock import Mock
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+import pytest
+
+from src import document_rewrites as module, document_store, workspace_api
+from src.accounts import require_verified_user
+from src.gemini_generation import Settings
+
+REPORT_ID = 'a' * 32
+A = 'یہ ایک اہم اردو جملہ ہے۔'
+B = 'یہ دوسری اصل عبارت محفوظ رہے گی۔'
+REWRITE = 'یہ اردو کا ایک اہم جملہ ہے۔'
+
+
+@pytest.fixture
+def site(monkeypatch, tmp_path):
+    monkeypatch.setattr(workspace_api, 'STORE', tmp_path)
+    monkeypatch.setenv('ASLOOB_WORKSPACE', str(tmp_path))
+    monkeypatch.setattr(module, 'check_csrf', Mock())
+    monkeypatch.setattr(module.gemini, 'settings', lambda: Settings('fixture', 'private-fixture'))
+    monkeypatch.setattr(module.paraphraser, 'validate_model_files', lambda: None)
+    generate = Mock(side_effect=lambda text, **kwargs: {'original_text': text, 'alternatives': [
+        {'id': 1, 'text': REWRITE, 'status': 'checks_passed', 'warnings': []}]})
+    monkeypatch.setattr(module.paraphraser, 'paraphrase', generate)
+    report = {'summary': {'total_sentences': 3}, 'results': [
+        {'page_number': 1, 'uploaded_sentence': A, 'classification': 'exact'},
+        {'page_number': 1, 'uploaded_sentence': B, 'classification': 'original'},
+        {'page_number': 1, 'uploaded_sentence': A, 'classification': 'semantic'}]}
+    with workspace_api.connection() as db:
+        db.execute('INSERT INTO reports VALUES (?,?,?,?,?,?,?)', (REPORT_ID, 'fixture.pdf', '2026-12-20', 'completed', None, json.dumps(report), 'owner'))
+    manifest = document_store.build_manifest([{'page_number': 1, 'text': f'Header\n{A}\n{B}\n{A}\nFooter'}], report['results'])
+    path = document_store.directory(tmp_path, REPORT_ID)
+    path.mkdir(parents=True)
+    (path / 'original.pdf').write_bytes(b'private PDF fixture')
+    (path / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
+    user = {'id': 'owner', 'email_verified': True}
+    app = FastAPI()
+    module.register_document_rewrites(app, Mock(), Mock())
+    app.dependency_overrides[require_verified_user] = lambda: user
+    with TestClient(app) as client:
+        yield {'client': client, 'user': user, 'generate': generate, 'path': path, 'app': app}
+
+
+def base():
+    return '/api/reports/' + REPORT_ID
+
+
+def test_review_is_opt_in_and_does_not_call_generator(site):
+    response = site['client'].get(base() + '/improvements')
+    assert response.status_code == 200
+    assert [item['sentence_id'] for item in response.json()['suggestions']] == [0, 2]
+    site['generate'].assert_not_called()
+
+
+def test_only_approved_occurrence_is_exported_and_other_text_survives(site):
+    client = site['client']
+    created = client.post(base() + '/rewrites', json={'sentence_ids': [2]})
+    assert created.status_code == 202
+    job_id = created.json()['id']
+    site['generate'].assert_called_once_with(A, alternatives=2)
+    endpoint = base() + '/rewrites/' + job_id + '/export'
+    assert client.post(endpoint, json={'replacements': [{'sentence_id': 2, 'alternative_id': 1}]}).status_code == 422
+    exported = client.post(endpoint, json={'approved': True, 'replacements': [{'sentence_id': 2, 'alternative_id': 1}]})
+    assert exported.status_code == 200
+    assert exported.headers['content-type'].endswith('wordprocessingml.document')
+    with ZipFile(BytesIO(exported.content)) as archive:
+        root = ET.fromstring(archive.read('word/document.xml'))
+    texts = [node.text for node in root.findall('.//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t')]
+    assert texts == ['Header', A, B, REWRITE, 'Footer']
+    assert (site['path'] / 'original.pdf').read_bytes() == b'private PDF fixture'
+
+
+def test_old_report_requires_reupload_before_generation(site):
+    (site['path'] / 'manifest.json').unlink()
+    assert site['client'].get(base() + '/improvements').json()['document_available'] is False
+    assert site['client'].post(base() + '/rewrites', json={'sentence_ids': [0]}).status_code == 409
+    site['generate'].assert_not_called()
+
+
+def test_owner_checks_cover_review_generation_and_export(site):
+    client = site['client']
+    job_id = client.post(base() + '/rewrites', json={'sentence_ids': [0]}).json()['id']
+    site['user']['id'] = 'other'
+    assert client.get(base() + '/improvements').status_code == 404
+    assert client.get(base() + '/rewrites/' + job_id).status_code == 404
+    assert client.post(base() + '/rewrites', json={'sentence_ids': [0]}).status_code == 404
+    assert client.post(base() + '/rewrites/' + job_id + '/export', json={'approved': True, 'replacements': [{'sentence_id': 0, 'alternative_id': 1}]}).status_code == 404
+
+
+def test_unselected_unknown_duplicate_and_changed_source_are_rejected(site):
+    client = site['client']
+    assert client.post(base() + '/rewrites', json={'sentence_ids': [0, 0]}).status_code == 422
+    assert client.post(base() + '/rewrites', json={'sentence_ids': [1]}).status_code == 422
+    job_id = client.post(base() + '/rewrites', json={'sentence_ids': [0]}).json()['id']
+    endpoint = base() + '/rewrites/' + job_id + '/export'
+    assert client.post(endpoint, json={'approved': True, 'replacements': [{'sentence_id': 2, 'alternative_id': 1}]}).status_code == 422
+    with (site['path'] / 'manifest.json').open('a') as file:
+        file.write(' ')
+    assert client.post(endpoint, json={'approved': True, 'replacements': [{'sentence_id': 0, 'alternative_id': 1}]}).status_code == 409
+
+
+def test_provider_failure_keeps_completed_items_and_stops_further_calls(site):
+    site['generate'].side_effect = [ {'alternatives': [{'id': 1, 'text': REWRITE, 'status': 'checks_passed'}]}, RuntimeError('private secret') ]
+    created = site['client'].post(base() + '/rewrites', json={'sentence_ids': [0, 2]})
+    job = site['client'].get(base() + '/rewrites/' + created.json()['id']).json()
+    assert job['status'] == 'partial'
+    assert job['items'][0]['status'] == 'ready'
+    assert job['items'][1]['status'] == 'failed'
+    assert 'private secret' not in json.dumps(job)
+
+
+def test_report_deletion_is_blocked_during_generation(site):
+    with module.connection() as db:
+        db.execute('INSERT INTO rewrites VALUES(?,?,?,?,?,?,?,?)', ('b' * 32, REPORT_ID, 'owner', datetime.now(timezone.utc).isoformat(), 'queued', 'hash', '[]', None))
+    from fastapi import HTTPException
+    with pytest.raises(HTTPException) as failure:
+        module.ensure_deletable(REPORT_ID, 'owner')
+    assert failure.value.status_code == 409

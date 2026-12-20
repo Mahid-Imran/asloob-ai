@@ -759,3 +759,7 @@ register_workspace(app, validate_pdf_file, save_uploaded_pdf, delete_uploaded_pd
 from src.paraphrase_api import register_paraphrasing
 
 register_paraphrasing(app, require_exact_database, require_semantic_database)
+
+from src.document_rewrites import register_document_rewrites
+
+register_document_rewrites(app, require_exact_database, require_semantic_database)
