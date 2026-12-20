@@ -33,7 +33,7 @@ def settings():
     key = os.getenv('GEMINI_API_KEY', '').strip()
     if not key or key.lower().startswith(('your_', 'replace_', 'paste_')):
         raise GenerationError('The administrator needs to connect Google Gemini before paraphrasing is available.')
-    model = os.getenv('ASLOOB_PARAPHRASE_MODEL', 'gemini-3.8-flash').strip()
+    model = os.getenv('ASLOOB_PARAPHRASE_MODEL', 'gemini-3.5-flash-lite').strip()
     if not re.fullmatch(r'[A-Za-z0-9._-]{1,100}', model):
         raise GenerationError('The Gemini model configuration is invalid.')
     return Settings(model=model, api_key=key)

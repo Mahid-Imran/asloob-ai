@@ -84,3 +84,20 @@ it("lets users leave a document unchanged when Gemini recommends no changes", as
   expect(screen.getByRole('link', { name: 'Keep my document unchanged' })).toHaveAttribute('href', '/report/one');
   expect(screen.getByRole('button', { name: /Paraphrase selected/ })).toBeDisabled();
 });
+
+it("retries unfinished sentences only and preserves completed alternatives in history", async () => {
+  let retried = false;
+  api.mockImplementation(async (path, options) => {
+    if (path.endsWith('/improvements')) return review;
+    if (path.endsWith('/rewrites') && options?.method === 'POST') { retried = true; return { id: 'next' }; }
+    if (path.endsWith('/rewrites/next')) return job;
+    return { ...job, status: 'failed', error: 'Provider unavailable', items: [
+      ...job.items.map((item) => ({ ...item, sentence_id: 0 })),
+      { sentence_id: 2, page_number: 1, text: 'Unfinished sentence', status: 'skipped', result: null },
+    ] };
+  });
+  mount('/improve/one?rewrite=failed');
+  await userEvent.click(await screen.findByRole('button', { name: 'Retry unfinished sentences (1)' }));
+  await waitFor(() => expect(retried).toBe(true));
+  expect(api).toHaveBeenCalledWith('/api/reports/one/rewrites', { method: 'POST', json: { sentence_ids: [2] } });
+});

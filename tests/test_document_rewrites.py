@@ -138,3 +138,22 @@ def test_total_failure_does_not_claim_completed_suggestions(site):
     assert job['items'][1]['status'] == 'skipped'
     assert 'Not attempted' in job['items'][1]['error']
     assert site['generate'].call_count == 1
+    from src.paraphrase_api import connection as request_connection
+    with request_connection() as db:
+        assert db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=?', ('owner',)).fetchone()[0] == 1
+
+
+def test_startup_returns_only_never_attempted_legacy_slots(site):
+    from src.paraphrase_api import reserve_provider_requests, connection as request_connection
+    job_id = 'c' * 32
+    reserve_provider_requests('owner', 3, job_id)
+    reserve_provider_requests('other', 1, 'other-job')
+    items = [{'status': status} for status in ['ready', 'failed', 'skipped']]
+    with module.connection() as db:
+        db.execute('INSERT INTO rewrites VALUES(?,?,?,?,?,?,?,?)', (job_id, REPORT_ID, 'owner', '2026-12-20', 'partial', 'digest', json.dumps(items), 'Failure'))
+    for _ in range(2):
+        for handler in site['app'].router.on_startup:
+            handler()
+    with request_connection() as db:
+        assert db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=?', ('owner',)).fetchone()[0] == 2
+        assert db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=?', ('other',)).fetchone()[0] == 1

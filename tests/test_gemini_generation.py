@@ -67,7 +67,7 @@ def test_missing_key_makes_no_request(monkeypatch):
 
 def test_stable_model_is_default_and_explicit_overrides_are_preserved(configured, monkeypatch):
     monkeypatch.delenv('ASLOOB_PARAPHRASE_MODEL')
-    assert gemini.settings().model == 'gemini-3.8-flash'
+    assert gemini.settings().model == 'gemini-3.5-flash-lite'
     monkeypatch.setenv('ASLOOB_PARAPHRASE_MODEL', 'custom-model')
     assert gemini.settings().model == 'custom-model'
 

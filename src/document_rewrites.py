@@ -14,7 +14,7 @@ from src import document_store, workspace_api, paraphraser
 from src.docx_export import export_docx
 from src import gemini_generation as gemini
 from src import document_inspection
-from src.paraphrase_api import reserve_provider_requests
+from src.paraphrase_api import reserve_provider_requests, release_unstarted_requests
 
 logger = logging.getLogger(__name__)
 ACTIVE = ('queued', 'running')
@@ -113,9 +113,18 @@ def register_document_rewrites(app, require_exact, require_semantic):
 
     def recover():
         with connection() as db:
+            interrupted = db.execute("SELECT id,user_id,items FROM rewrites WHERE status IN ('queued','running')").fetchall()
+            for job in interrupted:
+                indexes = [index for index, item in enumerate(json.loads(job['items'])) if item['status'] == 'queued']
+                release_unstarted_requests(job['user_id'], job['id'], indexes)
             db.execute("UPDATE rewrites SET status='interrupted',error=? WHERE status IN ('queued','running')",
                        ('Generation was interrupted. Completed suggestions remain available; unfinished sentences were not changed.',))
             db.execute("UPDATE inspections SET status='interrupted',error='Document review was interrupted. Start the review again; your original file is unchanged.' WHERE status IN ('queued','running')")
+            # Reconcile earlier failed runs too. Never release slots for calls
+            # marked running/failed/ready, whose provider usage may be real.
+            for job in db.execute("SELECT id,user_id,items FROM rewrites WHERE status NOT IN ('queued','running')").fetchall():
+                indexes = [index for index, item in enumerate(json.loads(job['items'])) if item['status'] in {'queued', 'skipped'}]
+                release_unstarted_requests(job['user_id'], job['id'], indexes)
     app.router.add_event_handler('startup', recover)
 
     def run(job_id):
@@ -144,6 +153,8 @@ def register_document_rewrites(app, require_exact, require_semantic):
                 if failed:
                     break  # No automatic provider retries or further calls after failure.
             ready = any(item['status'] == 'ready' for item in items)
+            unstarted = [index for index, item in enumerate(items) if item['status'] == 'queued']
+            release_unstarted_requests(row['user_id'], job_id, unstarted)
             for item in items:
                 if item['status'] == 'queued':
                     item['status'] = 'skipped'

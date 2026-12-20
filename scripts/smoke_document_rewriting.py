@@ -19,6 +19,8 @@ def main():
     parser.add_argument('--live', action='store_true', help='Allow Gemini document inspection and one selected-sentence rewrite using a public fixture')
     parser.add_argument('--reuse-test-accounts', action='store_true', help='Reset two existing local document test accounts through Mailpit, avoiding repeated signup requests')
     parser.add_argument('--test-account-offset', type=int, choices=range(0, 20), default=0, help='Choose a different pair of existing local test accounts while preserving auth limits')
+    parser.add_argument('--pdf', type=Path, default=Path('test_pdfs/asloob_combined_web_test.pdf'), help='Public test PDF to inspect and rewrite')
+    parser.add_argument('--require-replacement', action='store_true', help='Require at least one eligible Gemini recommendation for the positive export check')
     args = parser.parse_args()
     if not args.live:
         parser.error('Pass --live to authorize the public-fixture provider call.')
@@ -91,7 +93,7 @@ def main():
     signup(first)
     signup(other)
     usage_before = first.get('/api/billing').json()['usage']['used']
-    fixture = Path('test_pdfs/asloob_combined_web_test.pdf')
+    fixture = args.pdf
     started = time.perf_counter()
     with fixture.open('rb') as source:
         response = first.post('/api/analyses', files={'file': (fixture.name, source, 'application/pdf')})
@@ -109,10 +111,16 @@ def main():
     assert review['inspection']['status'] == 'completed', review['inspection'].get('error')
     assert review['inspection']['reviewed_sentences'] == len(analysis['report']['results'])
     assert review['document_available'] and review['generation_configured']
-    selected = next(item['sentence_id'] for item in review['suggestions'] if item['eligible'])
     assert review['jobs'] == []  # Reading a report never generates alternatives.
     assert other.get(base_report + '/improvements').status_code == 404
     assert other.post(base_report + '/inspection').status_code == 404
+    eligible = [item['sentence_id'] for item in review['suggestions'] if item['eligible']]
+    if not eligible:
+        assert not args.require_replacement, 'No eligible changes recommended; use a fixture with a known writing problem.'
+        assert first.get('/api/billing').json()['usage']['used'] == usage_before + 1
+        print('PASS: similarity and automatic Gemini review completed; no eligible changes recommended, so no rewrite or export was attempted.', flush=True)
+        return
+    selected = eligible[0]
     response = first.post(base_report + '/rewrites', json={'sentence_ids': [selected]})
     assert response.status_code == 202, f'Rewrite HTTP {response.status_code}: {response.text}'
     job_id = response.json()['id']

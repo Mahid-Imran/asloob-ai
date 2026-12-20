@@ -72,8 +72,12 @@ review, while their similarity reports remain available; no silent partial
 review is presented as complete. Each batch reserves one request unit.
 Completed inspections are cached. Failed/interrupted reviews can be explicitly
 restarted with **Review document with Gemini**. A document
-run reserves all its selected sentence slots upfront, including slots left
-unused if an earlier sentence fails. PDF analysis allowance is charged only
+run reserves selected sentence slots upfront, then returns slots for sentences
+never attempted when an earlier call fails or the process restarts. Attempted
+calls remain counted, including failures with uncertain provider usage.
+Startup reconciliation also returns unstarted slots from older failed runs.
+Use **Retry unfinished sentences** to start a new run for only the unfinished
+items, leaving completed alternatives in their original run. PDF analysis allowance is charged only
 for the original successful plagiarism check, not writing/export.
 
 Generation runs sequentially under the existing analysis lock. There are no

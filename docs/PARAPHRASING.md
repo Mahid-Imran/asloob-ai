@@ -45,7 +45,7 @@ check for the plagiarism workflow is disabled.
 ```dotenv
 GEMINI_API_KEY=replace_with_your_private_key
 ASLOOB_PARAPHRASE_ENABLED=true
-ASLOOB_PARAPHRASE_MODEL=gemini-3.8-flash
+ASLOOB_PARAPHRASE_MODEL=gemini-3.5-flash-lite
 ASLOOB_VERIFIER_ENGINE=onnx
 ASLOOB_VERIFIER_THRESHOLD=0.88
 ```

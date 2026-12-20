@@ -96,14 +96,16 @@ export function DocumentImprovementPage() {
     } catch (failure) { setError(failure.message); }
     finally { setReviewing(false); }
   }
-  async function generate() {
+  async function generate(sentenceIds) {
+    const ids = Array.isArray(sentenceIds) ? sentenceIds : selected;
     setError(""); setNotice(""); setPosting(true);
     try {
-      const result = await api(`${base}/rewrites`, { method: "POST", json: { sentence_ids: selected } });
+      const result = await api(`${base}/rewrites`, { method: "POST", json: { sentence_ids: ids } });
       setParams({ rewrite: result.id }); setRevision((value) => value + 1);
     } catch (failure) { setError(failure.message); }
     finally { setPosting(false); }
   }
+  const retryIds = job?.items.filter((item) => item.status !== "ready" && data?.suggestions.some((s) => s.sentence_id === item.sentence_id && s.eligible)).map((item) => item.sentence_id) || [];
   const replacements = Object.entries(approved).filter(([, value]) => value != null).map(([sentenceId, alternativeId]) => ({ sentence_id: Number(sentenceId), alternative_id: alternativeId }));
   async function download() {
     setError(""); setDownloading(true);
@@ -156,6 +158,7 @@ export function DocumentImprovementPage() {
       <h2>Review proposed replacements</h2><p>Keep the original or select one alternative for each sentence. Nothing is changed until you approve the download.</p>
       {pending(job) && <Spinner label="Generating and checking selected sentences…" />}
       {job.error && <Alert tone="error">{job.error}</Alert>}
+      {!pending(job) && retryIds.length > 0 && <div className="panel document-export"><p>Completed alternatives are kept in this run. Retry only the unfinished sentences in a new run; sentences never attempted do not use your preview allowance.</p><button className="button secondary" disabled={busy || !data?.document_available || !data?.generation_configured} onClick={() => { setSelected(retryIds); generate(retryIds); }}>Retry unfinished sentences ({retryIds.length})</button></div>}
       {job.items.map((item) => <article className="panel document-rewrite-item" key={item.sentence_id}>
         <h3>Sentence {item.sentence_id + 1} · Page {item.page_number}</h3><p className="urdu" lang="ur" dir="rtl">{item.text}</p>
         <label className="replacement-option"><input type="radio" name={`replacement-${item.sentence_id}`} checked={approved[item.sentence_id] == null} onChange={() => setApproved((values) => ({ ...values, [item.sentence_id]: null }))} />Keep original sentence {item.sentence_id + 1}</label>

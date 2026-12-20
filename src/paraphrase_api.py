@@ -69,6 +69,13 @@ def reserve_provider_requests(user_id, units, request_id):
         _reserve_units(db, user_id, units, request_id, datetime.now(timezone.utc))
 
 
+def release_unstarted_requests(user_id, request_id, indexes):
+    """Return only slots for sentence calls that were never started."""
+    with connection() as db:
+        db.executemany('DELETE FROM paraphrase_requests WHERE user_id=? AND id=?',
+                       [(user_id, request_id + ':' + str(index)) for index in indexes])
+
+
 def register_paraphrasing(app, require_exact, require_semantic):
     router = APIRouter(prefix='/api', tags=['paraphrasing'])
 
