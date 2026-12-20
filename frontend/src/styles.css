@@ -2,22 +2,22 @@
 
 :root {
   font-family: "DM Sans", system-ui, sans-serif;
-  color: #203731;
+  color: #182b3c;
   background: #fff;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
-  --ink: #203731;
-  --muted: #63776e;
-  --green: #17644d;
-  --deep: #113c31;
-  --mint: #eaf4ee;
-  --line: #e0e9e3;
-  --canvas: #f5f8f6;
-  --amber: #a16827;
-  --purple: #77629d;
-  --radius: 18px;
-  --shadow: 0 12px 40px #1c463809;
+  --ink: #182b3c;
+  --muted: #607386;
+  --green: #087f7c;
+  --deep: #102536;
+  --mint: #e9f7f3;
+  --line: #dfe7ee;
+  --canvas: #f3f6fa;
+  --amber: #986117;
+  --purple: #6e58a6;
+  --radius: 20px;
+  --shadow: 0 14px 40px #18365009;
 }
 * {
   box-sizing: border-box;
