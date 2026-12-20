@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { Alert, Badge, Icon, PageHeading, Spinner } from "../components/UI";
+import DepthSurface from "../components/DepthSurface";
 
 const count = (value) => Number(value || 0).toLocaleString();
 const percent = (value) => `${Number(Number(value || 0).toFixed(2))}%`;
@@ -308,8 +309,8 @@ export function DashboardPage() {
             Check a document
           </Link>
         </div>
-        <div className="dashboard-illustration" aria-hidden="true">
-          <div className="dashboard-paper">
+        <DepthSurface className="dashboard-illustration" aria-hidden="true">
+          <div className="dashboard-paper depth-plane">
             <span className="paper-caption">THE URDU WORD</span>
             <div lang="ur" dir="rtl">
               ہر لفظ کی
@@ -325,8 +326,21 @@ export function DashboardPage() {
             <Icon name="ShieldCheck" size={17} />
             Originality, with context
           </span>
-        </div>
+        </DepthSurface>
       </section>
+      <nav className="workspace-launchpad" aria-label="Writing tools">
+        {[
+          ["/checker", "FileScan", "Check originality", "Upload your PDF and explore the evidence.", "teal"],
+          ["/paraphrase", "Sparkles", "Refine your writing", "See suggested improvements. You decide.", "violet"],
+          ["/reports", "FolderCheck", "Explore your reports", "Your documents and results, together.", "gold"],
+        ].map(([to, icon, title, description, tone]) => (
+          <Link to={to} className={`launch-card ${tone}`} key={to}>
+            <span className="launch-icon"><Icon name={icon} size={22} /></span>
+            <span><strong>{title}</strong><small>{description}</small></span>
+            <Icon name="ChevronRight" size={17} />
+          </Link>
+        ))}
+      </nav>
       <div className="metric-grid">
         {[
           [

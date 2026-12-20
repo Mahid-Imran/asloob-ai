@@ -4,6 +4,7 @@ import { HashRouter } from "react-router-dom";
 import { AuthProvider } from "./context/AuthContext";
 import App, { AppErrorBoundary } from "./App";
 import "./styles.css";
+import "./theme.css";
 
 // Existing verification emails and bookmarked reports used #page rather than #/page.
 if (window.location.hash && !window.location.hash.startsWith("#/")) {

@@ -3,6 +3,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { Alert, Icon } from "../components/UI";
+import DepthSurface from "../components/DepthSurface";
 
 export const money = (plan) =>
   new Intl.NumberFormat("en-US", {
@@ -63,13 +64,14 @@ function StartLink({ className = "button", children }) {
 }
 
 function ReportPreview() {
+  const [mode, setMode] = useState("exact");
   return (
-    <div className="report-preview-wrap">
+    <DepthSurface className="report-preview-wrap">
       <div className="preview-floating-note">
         <Icon name="ShieldCheck" size={18} />
         <span>Your writing. Your confidence.</span>
       </div>
-      <div className="report-preview">
+      <div className="report-preview depth-plane" data-active-mode={mode}>
         <div className="preview-window-bar">
           <span className="preview-window-dots">
             <i />
@@ -78,6 +80,10 @@ function ReportPreview() {
           </span>
           <span>ORIGINALITY REPORT</span>
           <Icon name="MoreHorizontal" size={18} />
+        </div>
+        <div className="preview-mode-switch" role="group" aria-label="Example report view">
+          <button type="button" aria-pressed={mode === "exact"} onClick={() => setMode("exact")}><Icon name="ScanText" size={15} />Exact matches</button>
+          <button type="button" aria-pressed={mode === "semantic"} onClick={() => setMode("semantic")}><Icon name="Sparkles" size={15} />Meaning insights</button>
         </div>
         <div className="preview-document-heading">
           <div className="document-icon">
@@ -92,12 +98,11 @@ function ReportPreview() {
         <div className="preview-document-copy" lang="ur" dir="rtl">
           ہر لفظ کی اپنی پہچان ہے۔
           <br />
-          <mark>اپنی تحریر کو نئی نظر سے دیکھیے۔</mark>
+          {mode === "exact" ? <mark>اپنی تحریر کو نئی نظر سے دیکھیے۔</mark> : <span>اپنی تحریر کو نئی نظر سے دیکھیے۔</span>}
           <br />
-          <mark className="semantic-highlight">
-            خیال اور اظہار کا فرق سمجھیے۔
-          </mark>
+          {mode === "semantic" ? <mark className="semantic-highlight">خیال اور اظہار کا فرق سمجھیے۔</mark> : <span>خیال اور اظہار کا فرق سمجھیے۔</span>}
         </div>
+        <p className="preview-context" aria-live="polite">{mode === "exact" ? "Exact matches compare the words. This is the main similarity score." : "Meaning insights compare related ideas. They stay separate from the exact score."}</p>
         <div className="preview-score-grid">
           <div>
             <span className="preview-label">
@@ -138,7 +143,7 @@ function ReportPreview() {
           <span>Exact words. Separate semantic insights.</span>
         </div>
       </div>
-    </div>
+    </DepthSurface>
   );
 }
 
@@ -181,16 +186,16 @@ export function HomePage() {
             Built for the Urdu word
           </div>
           <h1>
-            Original ideas.
+            Your words.
             <br />
-            Confident writing.
+            Your original voice.
             <br />
-            <em>A clearer perspective.</em>
+            <em>Write with clarity.</em>
           </h1>
           <p className="hero-description">
-            Understand the originality of your Urdu writing. Find exact matches,
-            explore similar meanings, and see the evidence behind every
-            sentence.
+            A thoughtful workspace for your Urdu writing. Check originality,
+            understand the evidence, and improve your words—with every change
+            in your hands.
           </p>
           <div className="hero-actions">
             <StartLink />

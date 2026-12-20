@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ForgotPasswordPage,
+  HomePage,
   LoginPage,
   ResetPasswordPage,
   SignupPage,
@@ -46,6 +47,22 @@ beforeEach(() => {
     refreshUser: vi.fn().mockResolvedValue(null),
   };
   useAuth.mockImplementation(() => auth);
+});
+
+it("lets visitors explore exact and semantic examples without submitting a document", async () => {
+  view(<HomePage />, "/home");
+  const exact = screen.getByRole("button", { name: "Exact matches" });
+  const meaning = screen.getByRole("button", { name: "Meaning insights" });
+  expect(exact).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByText("Illustrative report preview")).toBeInTheDocument();
+  await userEvent.click(meaning);
+  expect(meaning).toHaveAttribute("aria-pressed", "true");
+  expect(exact).toHaveAttribute("aria-pressed", "false");
+  expect(screen.getByText(/They stay separate from the exact score/)).toBeInTheDocument();
+  expect(api).not.toHaveBeenCalled();
+  expect(document.querySelector('[lang="ur"][dir="rtl"]')).not.toBeNull();
+  await userEvent.click(exact);
+  expect(screen.getByText(/This is the main similarity score/)).toBeInTheDocument();
 });
 
 describe("React account entry flows", () => {
