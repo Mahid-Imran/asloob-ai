@@ -12,6 +12,16 @@ beforeEach(() => {
 });
 
 describe("authenticated API transport", () => {
+  it("downloads authenticated binary files while preserving JSON errors", async () => {
+    setCSRF("download-csrf");
+    const blob = new Blob(["docx"], { type: "application/octet-stream" });
+    fetch.mockResolvedValueOnce({ ok: true, status: 200, blob: async () => blob });
+    await expect(api("/api/reports/one/export", { method: "POST", responseType: "blob", json: { approved: true } })).resolves.toBe(blob);
+    expect(fetch.mock.calls[0][1].responseType).toBeUndefined();
+    expect(fetch.mock.calls[0][1].headers.get("X-CSRF-Token")).toBe("download-csrf");
+    fetch.mockResolvedValueOnce(response({ detail: "Approve replacements first." }, 422));
+    await expect(api("/api/reports/one/export", { method: "POST", responseType: "blob" })).rejects.toMatchObject({ status: 422, message: "Approve replacements first." });
+  });
   it("bootstraps CSRF for a mutation and always sends same-origin cookies", async () => {
     fetch
       .mockResolvedValueOnce(response({ csrf_token: "fresh-token" }))

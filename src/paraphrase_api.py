@@ -53,6 +53,29 @@ def public_job(row):
             'error': row['error']}
 
 
+def _reserve_units(db, user_id, units, request_id, now):
+    db.execute('DELETE FROM paraphrase_requests WHERE created_at<?', ((now - timedelta(days=1)).isoformat(),))
+    recent = db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=? AND created_at>?',
+                        (user_id, (now - timedelta(hours=1)).isoformat())).fetchone()[0]
+    if recent + units > 10:
+        raise HTTPException(429, 'The preview allows 10 sentence rewrite requests per hour. Select fewer sentences or try later.')
+    for index in range(units):
+        db.execute('INSERT INTO paraphrase_requests VALUES (?,?,?)', (request_id + ':' + str(index), user_id, now.isoformat()))
+
+
+def reserve_provider_requests(user_id, units, request_id):
+    with connection() as db:
+        db.execute('BEGIN IMMEDIATE')
+        _reserve_units(db, user_id, units, request_id, datetime.now(timezone.utc))
+
+
+def release_unstarted_requests(user_id, request_id, indexes):
+    """Return only slots for sentence calls that were never started."""
+    with connection() as db:
+        db.executemany('DELETE FROM paraphrase_requests WHERE user_id=? AND id=?',
+                       [(user_id, request_id + ':' + str(index)) for index in indexes])
+
+
 def register_paraphrasing(app, require_exact, require_semantic):
     router = APIRouter(prefix='/api', tags=['paraphrasing'])
 
@@ -121,12 +144,7 @@ def register_paraphrasing(app, require_exact, require_semantic):
                 raise HTTPException(409, 'Your previous rewrite is still being processed.')
             if len(active) >= 4:
                 raise HTTPException(429, 'The writing queue is full. Please try again shortly.')
-            db.execute('DELETE FROM paraphrase_requests WHERE created_at<?', ((now - timedelta(days=1)).isoformat(),))
-            recent = db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=? AND created_at>?',
-                                (user['id'], (now - timedelta(hours=1)).isoformat())).fetchone()[0]
-            if recent >= 10:
-                raise HTTPException(429, 'The preview allows 10 rewrite requests per hour. Please try again later.')
-            db.execute('INSERT INTO paraphrase_requests VALUES (?,?,?)', (job_id, user['id'], now.isoformat()))
+            _reserve_units(db, user['id'], 1, job_id, now)
             db.execute('INSERT INTO paraphrases (id,user_id,created_at,status,request) VALUES (?,?,?,?,?)',
                        (job_id, user['id'], now.isoformat(), 'queued',
                         json.dumps({'text': text, 'alternatives': payload.alternatives, 'protected_terms': terms}, ensure_ascii=False)))

@@ -53,6 +53,7 @@ export async function api(path, options = {}) {
     credentials: "same-origin",
     cache: "no-store",
   };
+  delete init.responseType;
   if (options.json !== undefined) {
     headers.set("Content-Type", "application/json");
     init.body = JSON.stringify(options.json);
@@ -62,6 +63,7 @@ export async function api(path, options = {}) {
     headers.set("X-CSRF-Token", await ensureCSRF());
   const revision = sessionRevision;
   const response = await fetch(path, init);
+  if (response.ok && options.responseType === "blob") return response.blob();
   let data = {};
   if (response.status !== 204) {
     try {

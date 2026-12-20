@@ -163,6 +163,12 @@ Set `QDRANT_URL` and `QDRANT_COLLECTION` for the desired database. Local Python 
 
 ## Verification
 
+For optional document improvements after a plagiarism report, see the
+[document paraphrasing workflow](docs/DOCUMENT_REWRITING.md). Newly analysed
+PDFs are retained privately with their reports so approved sentence replacements
+can be downloaded as editable DOCX. Deleting the report removes its retained
+source and rewrite history. Original PDF layout and images are not preserved.
+
 Use `npm.cmd` instead of `npm` in Windows PowerShell if execution policy blocks `npm.ps1`.
 
 ```sh
