@@ -69,6 +69,7 @@ def test_only_approved_occurrence_is_exported_and_other_text_survives(site):
     assert created.status_code == 202
     job_id = created.json()['id']
     site['generate'].assert_called_once_with(A, alternatives=2)
+    assert client.get(base() + '/improvements').json()['generated_sentence_ids'] == [2]
     endpoint = base() + '/rewrites/' + job_id + '/export'
     assert client.post(endpoint, json={'replacements': [{'sentence_id': 2, 'alternative_id': 1}]}).status_code == 422
     exported = client.post(endpoint, json={'approved': True, 'replacements': [{'sentence_id': 2, 'alternative_id': 1}]})
@@ -157,3 +158,14 @@ def test_startup_returns_only_never_attempted_legacy_slots(site):
     with request_connection() as db:
         assert db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=?', ('owner',)).fetchone()[0] == 2
         assert db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=?', ('other',)).fetchone()[0] == 1
+
+
+def test_generated_sentence_ids_include_history_outside_recent_ten_runs(site):
+    with module.connection() as db:
+        for index in range(11):
+            items = [{'sentence_id': 0 if index == 0 else 2, 'status': 'ready'}]
+            db.execute('INSERT INTO rewrites VALUES(?,?,?,?,?,?,?,?)', (str(index), REPORT_ID, 'owner', f'2026-12-{index + 1:02d}', 'completed', 'digest', json.dumps(items), None))
+        db.execute('INSERT INTO rewrites VALUES(?,?,?,?,?,?,?,?)', ('other', REPORT_ID, 'other', '2026-12-20', 'completed', 'digest', json.dumps([{'sentence_id': 99, 'status': 'ready'}]), None))
+    response = site['client'].get(base() + '/improvements').json()
+    assert len(response['jobs']) == 10
+    assert response['generated_sentence_ids'] == [0, 2]

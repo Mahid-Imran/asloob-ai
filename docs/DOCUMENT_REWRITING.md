@@ -4,7 +4,13 @@ The workflow starts with an uploaded, text-based Urdu PDF. The system first
 saves the similarity report, then automatically queues Gemini inspection of
 every analysed Urdu sentence, including unmatched text. The upload screen
 discloses this hosted processing before submission. Open **Review improvements**
-to see Gemini's recommendations and reasons, then optionally select up to five.
+to see Gemini's recommendations and reasons. The system proposes the parts;
+users do not select sentence checkboxes. Choose **Yes, paraphrase the suggested
+parts** or **No, keep my document unchanged**. No submits no rewrite request
+and returns to the original report. Groups contain up to five eligible parts;
+remaining recommendations are proposed automatically in the next group after
+the current run. Already generated parts are excluded across the report's full
+rewrite history, including runs outside the ten recent runs shown on screen.
 Reading a saved report never repeats a completed inspection.
 Matching text may be a legitimate quotation; suggestions are
 optional and do not establish misconduct or a need to remove citations.
@@ -15,7 +21,7 @@ not generate replacements or modify the file. An empty recommendation list is
 valid. Model-supplied IDs and reasons are validated. Recommendations never
 replace the similarity score or establish that rewriting is necessary.
 
-Click **Paraphrase selected sentences** to send only those sentences and up to
+Click **Yes, paraphrase the suggested parts** to send the system-proposed group and up to
 two relevant reference excerpts per sentence to the configured Gemini provider.
 Review the original, alternatives and automated warnings. **Keep original** is
 the default for every sentence. Choose alternatives explicitly, then click

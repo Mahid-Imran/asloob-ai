@@ -18,12 +18,12 @@ export function DocumentParaphraseHome() {
     return () => { active = false; controller.abort(); };
   }, [user.id]);
   return <>
-    <PageHeading eyebrow="DOCUMENT WRITING WORKFLOW" title="Improve your document, one choice at a time" description="Start with the plagiarism report. You decide which sentences to change." />
+    <PageHeading eyebrow="DOCUMENT WRITING WORKFLOW" title="Let the system find the parts to improve" description="See the recommended parts, then say yes to paraphrasing or keep your document unchanged." />
     <section className="panel document-workflow-intro">
       <ol className="improvement-steps">
         <li><span>1</span><strong>Upload a PDF</strong><p>Check your text-based Urdu document against the reference corpus.</p></li>
         <li><span>2</span><strong>Read the report and AI review</strong><p>See similarity evidence, then Gemini's sentence recommendations and reasons.</p></li>
-        <li><span>3</span><strong>Choose improvements</strong><p>Select sentences to paraphrase and review the proposed wording.</p></li>
+        <li><span>3</span><strong>Say yes or keep it unchanged</strong><p>The system proposes the parts to paraphrase. You decide whether it should proceed.</p></li>
         <li><span>4</span><strong>Download DOCX</strong><p>Only approved replacements go into the updated text document.</p></li>
       </ol>
       <Link className="button" to="/checker"><Icon name="FilePlus2" size={18} />Upload PDF and check plagiarism</Link>
@@ -44,7 +44,7 @@ export function DocumentImprovementPage() {
   const [params, setParams] = useSearchParams();
   const jobId = params.get("rewrite");
   const [data, setData] = useState(null), [job, setJob] = useState(null);
-  const [selected, setSelected] = useState([]), [approved, setApproved] = useState({});
+  const [approved, setApproved] = useState({});
   const [error, setError] = useState(""), [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0), [jobRevision, setJobRevision] = useState(0);
   const [posting, setPosting] = useState(false), [downloading, setDownloading] = useState(false);
@@ -53,7 +53,7 @@ export function DocumentImprovementPage() {
   const busy = posting || loadingJob || pending(job) || reviewing || pending(data?.inspection);
   const base = `/api/reports/${encodeURIComponent(reportId)}`;
 
-  useEffect(() => { setSelected([]); setApproved({}); setData(null); setError(""); }, [reportId]);
+  useEffect(() => { setApproved({}); setData(null); setError(""); }, [reportId]);
   useEffect(() => {
     let active = true, timer;
     const controller = new AbortController();
@@ -85,9 +85,9 @@ export function DocumentImprovementPage() {
     return () => { active = false; controller.abort(); clearTimeout(timer); };
   }, [base, jobId, user.id, jobRevision]);
 
-  function toggle(sentenceId) {
-    setSelected((values) => values.includes(sentenceId) ? values.filter((id) => id !== sentenceId) : values.length < 5 ? [...values, sentenceId] : values);
-  }
+  const reviewedIds = new Set([...(data?.generated_sentence_ids || []), ...[...(data?.jobs || []), ...(job ? [job] : [])].flatMap((run) => run.items || []).filter((item) => item.status === "ready").map((item) => item.sentence_id)]);
+  const remainingParts = (data?.suggestions || []).filter((sentence) => sentence.eligible && !reviewedIds.has(sentence.sentence_id));
+  const proposedIds = remainingParts.slice(0, 5).map((sentence) => sentence.sentence_id);
   async function inspect() {
     setError(""); setReviewing(true);
     try {
@@ -97,7 +97,7 @@ export function DocumentImprovementPage() {
     finally { setReviewing(false); }
   }
   async function generate(sentenceIds) {
-    const ids = Array.isArray(sentenceIds) ? sentenceIds : selected;
+    const ids = Array.isArray(sentenceIds) ? sentenceIds : proposedIds;
     setError(""); setNotice(""); setPosting(true);
     try {
       const result = await api(`${base}/rewrites`, { method: "POST", json: { sentence_ids: ids } });
@@ -121,7 +121,7 @@ export function DocumentImprovementPage() {
 
   return <>
     <Link className="text-link" to={`/report/${encodeURIComponent(reportId)}`}><Icon name="ChevronLeft" size={16} />Back to plagiarism report</Link>
-    <PageHeading title="Choose the wording you want to improve" description={data?.file_name || "Review optional suggestions from your document report."} />
+    <PageHeading title="These parts could benefit from rephrasing" description={data?.file_name || "The system identifies the parts. You decide whether to proceed."} />
     {error && <Alert tone="error">{error}<button className="text-link" onClick={() => { setError(""); setRevision((v) => v + 1); setJobRevision((v) => v + 1); }}>Refresh</button></Alert>}
     {notice && <Alert tone="success">{notice}</Alert>}
     {!data && !error && <Spinner label="Reviewing the document report…" />}
@@ -139,18 +139,19 @@ export function DocumentImprovementPage() {
         {!pending(data.inspection) && data.inspection?.status !== "completed" && <button className="button secondary" disabled={busy || !data.document_available || !data.generation_configured} onClick={inspect}>{reviewing ? "Starting review…" : "Review document with Gemini"}</button>}
       </section>
       <section className="panel improvement-selection" aria-label="Suggested sentences">
-        <h2>Gemini's suggested sentences</h2><p>No sentence is selected automatically. Choose up to five for this run. Each selected sentence uses one shared preview request.</p>
+        <h2>The system's suggested parts</h2><p>Gemini identified the parts below and explained why they could be improved. You do not need to select sentences. Say yes to the proposed group, or keep your document unchanged.</p>
+        {proposedIds.length > 0 && <Alert tone="info">The system proposes {proposedIds.length} parts for this run.{remainingParts.length > 5 ? ` Further suggestions remaining: ${remainingParts.length - 5}. The system proposes the next group after this run.` : ""} No rewriting starts until you say yes.</Alert>}
+        {data.suggestions.length > 0 && !remainingParts.length && <p>All eligible recommendations have been reviewed. Open a previous run below to review its alternatives.</p>}
         {!data.suggestions.length && data.inspection?.status === "completed" && <p>Gemini did not recommend any sentences for rephrasing. You can keep your document unchanged. This does not guarantee originality; review your citations and wording as needed.</p>}
         {data.suggestions.map((sentence) => <article key={sentence.sentence_id} className="improvement-sentence">
-          <label><input type="checkbox" aria-label={`Select sentence ${sentence.sentence_id + 1}`} checked={selected.includes(sentence.sentence_id)}
-            disabled={busy || !data.document_available || !sentence.eligible || (selected.length >= 5 && !selected.includes(sentence.sentence_id))}
-            onChange={() => toggle(sentence.sentence_id)} /><span>Sentence {sentence.sentence_id + 1} · Page {sentence.page_number}</span></label>
+          <h3>Suggested part {sentence.sentence_id + 1} · Page {sentence.page_number}</h3>
+          <p className="hint">{reviewedIds.has(sentence.sentence_id) ? "Alternatives already generated; see the previous run." : proposedIds.includes(sentence.sentence_id) ? "Proposed by the system for this run" : sentence.eligible ? "A further suggestion for the next group" : "This part needs a shorter input before it can be rewritten."}</p>
           <p className="urdu" lang="ur" dir="rtl">{sentence.text}</p><p className="hint">Gemini recommendation: {sentence.reason}</p>
           {sentence.limitation && <p className="rewrite-warning">{sentence.limitation}</p>}
         </article>)}
-        <p className="rewrite-disclosure">The document review has not changed your file. Only selected sentences and relevant reference excerpts are sent for rewriting when you click Paraphrase. You can leave this page to keep the original unchanged.</p>
-        <button className="button" onClick={generate} disabled={busy || !selected.length || !data.document_available || !data.generation_configured}><Icon name="Sparkles" size={18} />{posting ? "Starting…" : `Paraphrase selected sentences (${selected.length})`}</button>
-        <Link className="button secondary" to={`/report/${encodeURIComponent(reportId)}`}>Keep my document unchanged</Link>
+        <p className="rewrite-disclosure">Saying yes sends the proposed parts and relevant reference excerpts to Gemini to generate alternatives. Each proposed part uses one preview request. Your original file remains unchanged until you approve the updated DOCX.</p>
+        <div className="button-row"><button className="button" onClick={generate} disabled={busy || !proposedIds.length || !data.document_available || !data.generation_configured}><Icon name="Sparkles" size={18} />{posting ? "Starting…" : "Yes, paraphrase the suggested parts"}</button>
+        <Link className="button secondary" to={`/report/${encodeURIComponent(reportId)}`}>No, keep my document unchanged</Link></div>
       </section>
       {!!data.jobs.length && <div className="button-row document-rewrite-history"><span>Previous rewrite runs:</span>{data.jobs.map((item) => <button key={item.id} className="button secondary small" onClick={() => setParams({ rewrite: item.id })}>{new Date(item.created_at).toLocaleString()} · {item.status}</button>)}</div>}
     </>}
@@ -158,7 +159,7 @@ export function DocumentImprovementPage() {
       <h2>Review proposed replacements</h2><p>Keep the original or select one alternative for each sentence. Nothing is changed until you approve the download.</p>
       {pending(job) && <Spinner label="Generating and checking selected sentences…" />}
       {job.error && <Alert tone="error">{job.error}</Alert>}
-      {!pending(job) && retryIds.length > 0 && <div className="panel document-export"><p>Completed alternatives are kept in this run. Retry only the unfinished sentences in a new run; sentences never attempted do not use your preview allowance.</p><button className="button secondary" disabled={busy || !data?.document_available || !data?.generation_configured} onClick={() => { setSelected(retryIds); generate(retryIds); }}>Retry unfinished sentences ({retryIds.length})</button></div>}
+      {!pending(job) && retryIds.length > 0 && <div className="panel document-export"><p>Completed alternatives are kept in this run. Retry only the unfinished sentences in a new run; sentences never attempted do not use your preview allowance.</p><button className="button secondary" disabled={busy || !data?.document_available || !data?.generation_configured} onClick={() => generate(retryIds)}>Retry unfinished sentences ({retryIds.length})</button></div>}
       {job.items.map((item) => <article className="panel document-rewrite-item" key={item.sentence_id}>
         <h3>Sentence {item.sentence_id + 1} · Page {item.page_number}</h3><p className="urdu" lang="ur" dir="rtl">{item.text}</p>
         <label className="replacement-option"><input type="radio" name={`replacement-${item.sentence_id}`} checked={approved[item.sentence_id] == null} onChange={() => setApproved((values) => ({ ...values, [item.sentence_id]: null }))} />Keep original sentence {item.sentence_id + 1}</label>

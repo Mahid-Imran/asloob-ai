@@ -1,7 +1,7 @@
 # Urdu paraphrasing with Gemini and the existing corpus
 
 The main website now uses the [report driven document workflow](DOCUMENT_REWRITING.md):
-upload PDF, review plagiarism evidence and automatic Gemini recommendations, optionally select sentences, approve
+upload PDF, review plagiarism evidence and automatic Gemini recommendations, say yes or keep the document unchanged, approve
 alternatives and download editable DOCX. The short-passage tool described below
 remains available at `/#/rewrite-text`.
 

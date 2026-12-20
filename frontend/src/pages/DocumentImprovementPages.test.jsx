@@ -33,17 +33,16 @@ it("starts from plagiarism reports and never generates on page load", async () =
   expect(await screen.findByRole("link", { name: /Urdu.pdf/ })).toHaveAttribute("href", "/report/one");
   expect(api.mock.calls.every(([, options]) => !options?.method)).toBe(true);
 });
-it("requires sentence selection, then explicit alternative approval before download", async () => {
+it("proposes the sentences itself and generates only after the user says yes", async () => {
   const createURL = vi.fn(() => "blob:download"), revokeURL = vi.fn();
   vi.stubGlobal("URL", class extends URL { static createObjectURL = createURL; static revokeObjectURL = revokeURL; });
   const click = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
   mount();
-  const select = await screen.findByRole("checkbox", { name: "Select sentence 3" });
-  expect(select).not.toBeChecked();
-  expect(screen.getByRole("button", { name: /Paraphrase selected/ })).toBeDisabled();
+  await screen.findByText("Original third sentence");
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Yes, paraphrase the suggested parts" })).toBeEnabled();
   expect(api.mock.calls.every(([, options]) => !options?.method)).toBe(true);
-  await userEvent.click(select);
-  await userEvent.click(screen.getByRole("button", { name: /Paraphrase selected/ }));
+  await userEvent.click(screen.getByRole("button", { name: "Yes, paraphrase the suggested parts" }));
   expect(api).toHaveBeenCalledWith("/api/reports/one/rewrites", { method: "POST", json: { sentence_ids: [2] } });
   await screen.findByText("Replacement third sentence");
   const download = screen.getByRole("button", { name: "Approve replacements and download DOCX" });
@@ -60,8 +59,8 @@ it("requires reupload for reports without retained original text", async () => {
   api.mockResolvedValue({ ...review, document_available: false });
   mount();
   expect(await screen.findByRole("link", { name: /Upload and analyze the PDF again/ })).toHaveAttribute("href", "/checker");
-  expect(screen.getByRole("checkbox")).toBeDisabled();
-  expect(screen.getByRole("button", { name: /Paraphrase selected/ })).toBeDisabled();
+  expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "Yes, paraphrase the suggested parts" })).toBeDisabled();
 });
 
 it("offers a Gemini review for existing sources without rewriting anything", async () => {
@@ -81,8 +80,28 @@ it("lets users leave a document unchanged when Gemini recommends no changes", as
   api.mockResolvedValue({ ...review, suggestions: [] });
   mount();
   expect(await screen.findByText(/Gemini did not recommend any sentences/)).toBeInTheDocument();
-  expect(screen.getByRole('link', { name: 'Keep my document unchanged' })).toHaveAttribute('href', '/report/one');
-  expect(screen.getByRole('button', { name: /Paraphrase selected/ })).toBeDisabled();
+  expect(screen.getByRole('link', { name: 'No, keep my document unchanged' })).toHaveAttribute('href', '/report/one');
+  expect(screen.getByRole('button', { name: 'Yes, paraphrase the suggested parts' })).toBeDisabled();
+});
+
+it('keeps the file unchanged when the user says no without creating a rewrite', async () => {
+  mount();
+  const no = await screen.findByRole('link', { name: 'No, keep my document unchanged' });
+  await userEvent.click(no);
+  expect(api.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
+});
+
+it('proposes the next group without asking users to select sentences or repeat finished parts', async () => {
+  api.mockImplementation(async (path, options) => {
+    if (path.endsWith('/improvements')) return { ...review, generated_sentence_ids: [0, 1], suggestions: Array.from({ length: 8 }, (_, id) => ({ sentence_id: id, page_number: 1, text: `Sentence ${id}`, reason: 'Improve clarity', eligible: true })) };
+    if (options?.method === 'POST') return { id: 'rewrite' };
+    return job;
+  });
+  mount();
+  await screen.findByText(/Further suggestions remaining: 1/);
+  expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Yes, paraphrase the suggested parts' }));
+  expect(api).toHaveBeenCalledWith('/api/reports/one/rewrites', { method: 'POST', json: { sentence_ids: [2, 3, 4, 5, 6] } });
 });
 
 it("retries unfinished sentences only and preserves completed alternatives in history", async () => {

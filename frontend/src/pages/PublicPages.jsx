@@ -336,7 +336,7 @@ export function HomePage() {
             <h2>Your workspace belongs to you.</h2>
             <p>
               Verified access, private reports, and clear monthly usage.
-              After similarity analysis, analysed Urdu sentences are sent to Google Gemini for writing recommendations. Rewriting requires your selection and approval. Temporary upload files are removed after analysis. A private source copy is kept with your report for optional rewriting and DOCX export; deleting the report removes that copy. Your
+              After similarity analysis, analysed Urdu sentences are sent to Google Gemini for writing recommendations. Rewriting requires your confirmation and approval. Temporary upload files are removed after analysis. A private source copy is kept with your report for optional rewriting and DOCX export; deleting the report removes that copy. Your
               evidence stays available in your account.
             </p>
           </div>

@@ -177,6 +177,9 @@ def register_document_rewrites(app, require_exact, require_semantic):
                 jobs = db.execute('SELECT * FROM rewrites WHERE report_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10',
                                   (report_id, user['id'])).fetchall()
                 inspection = document_inspection.get(report_id, db)
+                generated_ids = sorted({item['sentence_id']
+                    for saved in db.execute('SELECT items FROM rewrites WHERE report_id=? AND user_id=?', (report_id, user['id']))
+                    for item in json.loads(saved['items']) if item['status'] == 'ready'})
         try:
             gemini.settings()
             configured = True
@@ -185,6 +188,7 @@ def register_document_rewrites(app, require_exact, require_semantic):
         return {'report_id': report_id, 'file_name': row['file_name'], 'document_available': available,
                 'generation_configured': configured,
                 'inspection': document_inspection.public(inspection),
+                'generated_sentence_ids': generated_ids,
                 'suggestions': suggestions(report, json.loads(inspection['recommendations'])) if inspection and inspection['status'] == 'completed' else [],
                 'jobs': [public_job(job) for job in jobs],
                 'notice': 'Suggestions are optional. Review quotations, citations and meaning before changing wording.',
