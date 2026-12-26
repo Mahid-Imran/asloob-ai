@@ -1,4 +1,4 @@
-param([switch]$LocalApi, [switch]$DevEmail)
+param([switch]$LocalApi, [switch]$DevEmail, [switch]$LocalWriting)
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 Set-Location -LiteralPath $projectRoot
@@ -28,6 +28,13 @@ if ($DevEmail) {
     $env:SMTP_PASSWORD = ''
 }
 if ($LocalApi) {
+    if ($LocalWriting) {
+        & (Join-Path $PSScriptRoot 'Start-LocalModel.ps1') -Background
+        if ($LASTEXITCODE -ne 0) { throw 'Could not start the local writing model.' }
+        $env:ASLOOB_PARAPHRASE_ENABLED = 'true'
+        $env:ASLOOB_PARAPHRASE_MODEL = 'asloob-urdu-qwen3-4b'
+        $env:ASLOOB_LOCAL_LLM_URL = 'http://127.0.0.1:8081'
+    }
     $npmCommand = Get-Command npm.cmd -ErrorAction SilentlyContinue
     if (-not $npmCommand) { $npmCommand = Get-Command npm -ErrorAction SilentlyContinue }
     if (-not $npmCommand) { throw 'Install Node.js 24 LTS to build the React frontend, or use the Docker startup without -LocalApi.' }
@@ -59,7 +66,15 @@ if ($LocalApi) {
 }
 $modelCache = Join-Path $env:USERPROFILE '.cache/huggingface'
 if (-not $env:ASLOOB_MODEL_CACHE -and (Test-Path -LiteralPath $modelCache)) { $env:ASLOOB_MODEL_CACHE = $modelCache.Replace('\','/') }
-& $dockerPath compose up -d --build
+if ($LocalWriting) {
+    if (-not (Test-Path -LiteralPath 'data/generation/local-llm.key') -or -not (Test-Path -LiteralPath 'data/generation/Qwen3-4B-Instruct-2507-Q4_K_M.gguf')) {
+        throw 'Run scripts/Setup-LocalModel.ps1 before enabling local writing.'
+    }
+    $env:ASLOOB_PARAPHRASE_ENABLED = 'true'
+    & $dockerPath compose --profile writing up -d --build
+} else {
+    & $dockerPath compose up -d --build
+}
 if ($LASTEXITCODE -ne 0) { throw 'Docker startup failed. Inspect docker compose logs for details.' }
 Write-Host 'Asloob: http://127.0.0.1:8000'
 Write-Host 'Qdrant: http://127.0.0.1:6333/dashboard'

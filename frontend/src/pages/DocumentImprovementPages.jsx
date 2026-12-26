@@ -22,12 +22,12 @@ export function DocumentParaphraseHome() {
     <section className="panel document-workflow-intro">
       <ol className="improvement-steps">
         <li><span>1</span><strong>Upload a PDF</strong><p>Check your text-based Urdu document against the reference corpus.</p></li>
-        <li><span>2</span><strong>Read the report and AI review</strong><p>See similarity evidence, then Gemini's sentence recommendations and reasons.</p></li>
+        <li><span>2</span><strong>Read the report and AI review</strong><p>See similarity evidence, then Local Qwen3's sentence recommendations and reasons.</p></li>
         <li><span>3</span><strong>Say yes or keep it unchanged</strong><p>The system proposes the parts to paraphrase. You decide whether it should proceed.</p></li>
         <li><span>4</span><strong>Download DOCX</strong><p>Only approved replacements go into the updated text document.</p></li>
       </ol>
       <Link className="button" to="/checker"><Icon name="FilePlus2" size={18} />Upload PDF and check plagiarism</Link>
-      <p className="hint">After similarity analysis, analysed Urdu sentences are sent to Gemini for a writing review. Rewriting and downloading changes remain optional.</p>
+      <p className="hint">After similarity analysis, analysed Urdu sentences are processed locally by Qwen3 for a writing review. Rewriting and downloading changes remain optional.</p>
     </section>
     {error && <Alert tone="error">{error}</Alert>}
     <section className="panel document-workflow-intro"><h2>Or start from an existing report</h2>
@@ -128,28 +128,29 @@ export function DocumentImprovementPage() {
     {data && <>
       <Alert tone="info">{data.notice}</Alert>
       {!data.document_available && <Alert tone="info">This older report has no retained source document. <Link to="/checker">Upload and analyze the PDF again</Link> before generating an updated file.</Alert>}
-      {!data.generation_configured && <Alert tone="info">The administrator needs to connect Gemini before sentence rewriting is available.</Alert>}
-      <section className="panel improvement-selection" aria-label="Gemini document review">
-        <h2>Gemini document review</h2>
-        <p>Gemini reviews all analysed Urdu sentences for unclear wording, repetition and reference overlap. It recommends changes with reasons; it does not rewrite the file at this stage.</p>
-        <p className="hint">Review supports up to 200 sentences and 60,000 characters. Review batches and selected rewrites share the 10-request hourly preview budget.</p>
-        {pending(data.inspection) && <Spinner label="Gemini is inspecting your document. Your similarity report is already available." />}
+      {!data.generation_configured && <Alert tone="info">The administrator needs to connect Local Qwen3 before sentence rewriting is available.</Alert>}
+      <section className="panel improvement-selection" aria-label="Local Qwen3 document review">
+        <h2>Local Qwen3 document review</h2>
+        <p>Local Qwen3 reviews all analysed Urdu sentences for unclear wording, repetition and reference overlap. It recommends changes with reasons; it does not rewrite the file at this stage.</p>
+        <p className="hint">Review supports up to 200 sentences and 60,000 characters. Review batches and rewrites share a limit of {data.requests_per_hour || 60} local requests per hour. CPU review may take several minutes.</p>
+        {pending(data.inspection) && <Spinner label="Local Qwen3 is inspecting your document. Your similarity report is already available." />}
+        {pending(data.inspection) && data.inspection.reviewed_sentences > 0 && <p className="hint">Reviewed {data.inspection.reviewed_sentences} sentences so far. You can return to the similarity report while review continues.</p>}
         {data.inspection?.status === "completed" && <p>Reviewed {data.inspection.reviewed_sentences} sentences. {data.suggestions.length} recommended for your consideration.</p>}
         {data.inspection?.error && <Alert tone="error">{data.inspection.error}</Alert>}
-        {!pending(data.inspection) && data.inspection?.status !== "completed" && <button className="button secondary" disabled={busy || !data.document_available || !data.generation_configured} onClick={inspect}>{reviewing ? "Starting review…" : "Review document with Gemini"}</button>}
+        {!pending(data.inspection) && data.inspection?.status !== "completed" && <button className="button secondary" disabled={busy || !data.document_available || !data.generation_configured} onClick={inspect}>{reviewing ? "Starting review…" : "Review document with Local Qwen3"}</button>}
       </section>
       <section className="panel improvement-selection" aria-label="Suggested sentences">
-        <h2>The system's suggested parts</h2><p>Gemini identified the parts below and explained why they could be improved. You do not need to select sentences. Say yes to the proposed group, or keep your document unchanged.</p>
+        <h2>The system's suggested parts</h2><p>Local Qwen3 identified the parts below and explained why they could be improved. You do not need to select sentences. Say yes to the proposed group, or keep your document unchanged.</p>
         {proposedIds.length > 0 && <Alert tone="info">The system proposes {proposedIds.length} parts for this run.{remainingParts.length > 5 ? ` Further suggestions remaining: ${remainingParts.length - 5}. The system proposes the next group after this run.` : ""} No rewriting starts until you say yes.</Alert>}
         {data.suggestions.length > 0 && !remainingParts.length && <p>All eligible recommendations have been reviewed. Open a previous run below to review its alternatives.</p>}
-        {!data.suggestions.length && data.inspection?.status === "completed" && <p>Gemini did not recommend any sentences for rephrasing. You can keep your document unchanged. This does not guarantee originality; review your citations and wording as needed.</p>}
+        {!data.suggestions.length && data.inspection?.status === "completed" && <p>Local Qwen3 did not recommend any sentences for rephrasing. You can keep your document unchanged. This does not guarantee originality; review your citations and wording as needed.</p>}
         {data.suggestions.map((sentence) => <article key={sentence.sentence_id} className="improvement-sentence">
           <h3>Suggested part {sentence.sentence_id + 1} · Page {sentence.page_number}</h3>
           <p className="hint">{reviewedIds.has(sentence.sentence_id) ? "Alternatives already generated; see the previous run." : proposedIds.includes(sentence.sentence_id) ? "Proposed by the system for this run" : sentence.eligible ? "A further suggestion for the next group" : "This part needs a shorter input before it can be rewritten."}</p>
-          <p className="urdu" lang="ur" dir="rtl">{sentence.text}</p><p className="hint">Gemini recommendation: {sentence.reason}</p>
+          <p className="urdu" lang="ur" dir="rtl">{sentence.text}</p><p className="hint">Local Qwen3 recommendation: {sentence.reason}</p>
           {sentence.limitation && <p className="rewrite-warning">{sentence.limitation}</p>}
         </article>)}
-        <p className="rewrite-disclosure">Saying yes sends the proposed parts and relevant reference excerpts to Gemini to generate alternatives. Each proposed part uses one preview request. Your original file remains unchanged until you approve the updated DOCX.</p>
+        <p className="rewrite-disclosure">Saying yes lets the local Qwen3 model generate alternatives from the proposed parts and relevant reference excerpts. Document text stays on this server. Each proposed part uses one local request. Your original file remains unchanged until you approve the updated DOCX.</p>
         <div className="button-row"><button className="button" onClick={generate} disabled={busy || !proposedIds.length || !data.document_available || !data.generation_configured}><Icon name="Sparkles" size={18} />{posting ? "Starting…" : "Yes, paraphrase the suggested parts"}</button>
         <Link className="button secondary" to={`/report/${encodeURIComponent(reportId)}`}>No, keep my document unchanged</Link></div>
       </section>

@@ -63,23 +63,23 @@ it("requires reupload for reports without retained original text", async () => {
   expect(screen.getByRole("button", { name: "Yes, paraphrase the suggested parts" })).toBeDisabled();
 });
 
-it("offers a Gemini review for existing sources without rewriting anything", async () => {
+it("offers a Local Qwen3 review for existing sources without rewriting anything", async () => {
   api.mockImplementation(async (path, options) => {
     if (path.endsWith('/inspection')) return { queued: true };
     return { ...review, inspection: { status: 'not_started' }, suggestions: [] };
   });
   mount();
-  const button = await screen.findByRole('button', { name: 'Review document with Gemini' });
+  const button = await screen.findByRole('button', { name: 'Review document with Local Qwen3' });
   expect(api.mock.calls.some(([, options]) => options?.method === 'POST')).toBe(false);
   await userEvent.click(button);
   expect(api).toHaveBeenCalledWith('/api/reports/one/inspection', { method: 'POST' });
   expect(api.mock.calls.some(([path]) => path.endsWith('/rewrites'))).toBe(false);
 });
 
-it("lets users leave a document unchanged when Gemini recommends no changes", async () => {
+it("lets users leave a document unchanged when Local Qwen3 recommends no changes", async () => {
   api.mockResolvedValue({ ...review, suggestions: [] });
   mount();
-  expect(await screen.findByText(/Gemini did not recommend any sentences/)).toBeInTheDocument();
+  expect(await screen.findByText(/Local Qwen3 did not recommend any sentences/)).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'No, keep my document unchanged' })).toHaveAttribute('href', '/report/one');
   expect(screen.getByRole('button', { name: 'Yes, paraphrase the suggested parts' })).toBeDisabled();
 });

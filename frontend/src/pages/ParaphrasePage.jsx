@@ -91,7 +91,7 @@ export default function ParaphrasePage() {
     {error && <Alert tone="error">{error}<button className="text-link" onClick={() => { setError(""); setRevision((v) => v + 1); setJobRevision((v) => v + 1); }}>Refresh</button></Alert>}
     {notice && <Alert tone="info">{notice}</Alert>}
     {!config && !error && <Spinner label="Opening the writing workspace…" />}
-    {config && !config.configured && <Alert tone="info">Google Gemini is not connected yet. An administrator needs to complete setup before generating rewrites.</Alert>}
+    {config && !config.configured && <Alert tone="info">Local Qwen3 is not connected yet. An administrator needs to complete setup before generating rewrites.</Alert>}
     <div className="rewrite-layout">
       <section className="panel rewrite-editor">
         <div className="panel-heading"><div><h2>Your original text</h2><p>Start with a short Urdu passage. Your original stays unchanged.</p></div><Icon name="Languages" size={26} /></div>
@@ -113,10 +113,10 @@ export default function ParaphrasePage() {
               <small>Up to eight names or terms, separated by commas.</small>
             </div>
           </div>
-          <p className="rewrite-disclosure"><Icon name="Globe" size={16} /> Clicking Generate sends your text and up to two short reference excerpts to Google Gemini. Results are saved privately in your account.</p>
+          <p className="rewrite-disclosure"><Icon name="Globe" size={16} /> Clicking Generate processes your text and up to two short reference excerpts locally with Qwen3. No document text is sent to a hosted AI provider. Results are saved privately in your account.</p>
           <div className="button-row"><button className="button" type="submit" disabled={!config?.configured || busy || words < 3 || words > 80}>
             <Icon name="Sparkles" size={18} />{busy ? "Working on your wording…" : "Generate alternatives"}</button>
-            <span className="hint">Preview · Up to 10 requests per hour</span></div>
+            <span className="hint">Local model · Up to {config?.requests_per_hour || 60} requests per hour</span></div>
         </form>
       </section>
       <aside className="panel rewrite-history"><h2>Recent rewrites</h2><p className="hint">Only you can open these drafts.</p>

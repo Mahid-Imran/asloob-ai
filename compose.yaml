@@ -17,9 +17,11 @@ services:
       ASLOOB_VERIFIER_ENGINE: "${ASLOOB_VERIFIER_ENGINE:-onnx}"
       ASLOOB_VERIFIER_THREADS: "${ASLOOB_VERIFIER_THREADS:-4}"
       ASLOOB_VERIFIER_MODEL_PATH: /app/data/semantic/verifier_model
-      GEMINI_API_KEY: "${GEMINI_API_KEY:-}"
       ASLOOB_PARAPHRASE_ENABLED: "${ASLOOB_PARAPHRASE_ENABLED:-false}"
-      ASLOOB_PARAPHRASE_MODEL: "${ASLOOB_PARAPHRASE_MODEL:-gemini-3.5-flash-lite}"
+      ASLOOB_PARAPHRASE_MODEL: "asloob-urdu-qwen3-4b"
+      ASLOOB_LOCAL_LLM_URL: "http://local-llm:8081"
+      ASLOOB_LOCAL_LLM_KEY_FILE: /writing-model/local-llm.key
+      ASLOOB_WRITING_REQUESTS_PER_HOUR: "${ASLOOB_WRITING_REQUESTS_PER_HOUR:-60}"
       ASLOOB_SEMANTIC_PROGRESS: /app/data/semantic/qdrant_expansion.json
       ASLOOB_ENV: "${ASLOOB_ENV:-development}"
       ASLOOB_PUBLIC_URL: "${ASLOOB_PUBLIC_URL:-http://127.0.0.1:8000}"
@@ -42,6 +44,8 @@ services:
       - ./data/workspace:/app/data/workspace
       - uploads:/app/uploads
       - "${ASLOOB_MODEL_CACHE:-model_cache}:/models"
+      - ./data/generation:/writing-model:ro
+    networks: [default, writing]
     restart: unless-stopped
     depends_on:
       qdrant:
@@ -52,6 +56,20 @@ services:
       timeout: 5s
       start_period: 60s
       retries: 3
+  local-llm:
+    build:
+      context: .
+      dockerfile: Dockerfile.local-model
+    profiles: [writing]
+    command: ["--model", "/models/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", "--alias", "asloob-urdu-qwen3-4b", "--host", "0.0.0.0", "--port", "8081", "--ctx-size", "4096", "--parallel", "1", "--threads", "4", "--batch-size", "128", "--ubatch-size", "128", "--n-predict", "1024", "--sleep-idle-seconds", "120", "--no-webui", "--log-disable", "--api-key-file", "/models/local-llm.key"]
+    volumes:
+      - ./data/generation:/models:ro
+    networks: [writing]
+    mem_limit: 5g
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
   mailpit:
     image: axllent/mailpit:v1.27.4
     profiles: [mail]
@@ -78,3 +96,6 @@ volumes:
   qdrant_data:
     external: true
     name: asloob_qdrant_storage
+networks:
+  writing:
+    internal: true

@@ -12,7 +12,7 @@ from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 
 from src.accounts import check_csrf, require_verified_user
-from src import gemini_generation as gemini
+from src import local_generation as generation
 from src import paraphraser
 from src.workspace_api import LOCK
 
@@ -53,12 +53,19 @@ def public_job(row):
             'error': row['error']}
 
 
+def hourly_limit():
+    try:
+        return max(1, min(200, int(os.getenv('ASLOOB_WRITING_REQUESTS_PER_HOUR', '60'))))
+    except ValueError:
+        return 60
+
+
 def _reserve_units(db, user_id, units, request_id, now):
     db.execute('DELETE FROM paraphrase_requests WHERE created_at<?', ((now - timedelta(days=1)).isoformat(),))
     recent = db.execute('SELECT count(*) FROM paraphrase_requests WHERE user_id=? AND created_at>?',
                         (user_id, (now - timedelta(hours=1)).isoformat())).fetchone()[0]
-    if recent + units > 10:
-        raise HTTPException(429, 'The preview allows 10 sentence rewrite requests per hour. Select fewer sentences or try later.')
+    if recent + units > hourly_limit():
+        raise HTTPException(429, f'Local writing assistance allows {hourly_limit()} review or rewrite requests per hour. Try later.')
     for index in range(units):
         db.execute('INSERT INTO paraphrase_requests VALUES (?,?,?)', (request_id + ':' + str(index), user_id, now.isoformat()))
 
@@ -102,7 +109,7 @@ def register_paraphrasing(app, require_exact, require_semantic):
                                ('completed' if passed else 'needs_review', json.dumps(result, ensure_ascii=False), job_id))
                 logger.info('Paraphrase job completed: %s', job_id)
             except Exception as error:
-                message = str(error) if isinstance(error, gemini.GenerationError) else 'Paraphrasing could not finish. Please retry later.'
+                message = str(error) if isinstance(error, generation.GenerationError) else 'Paraphrasing could not finish. Please retry later.'
                 with connection() as db:
                     db.execute("UPDATE paraphrases SET status='failed',error=? WHERE id=?", (message, job_id))
                 # Never log user text, provider response bodies, or API credentials.
@@ -111,14 +118,14 @@ def register_paraphrasing(app, require_exact, require_semantic):
     @router.get('/paraphrasing/config')
     def configuration(user=Depends(require_verified_user)):
         try:
-            config = gemini.settings()
-            return {'configured': True, 'provider': 'Google Gemini', 'model': config.model,
+            config = generation.ensure_ready()
+            return {'configured': True, 'provider': 'Local Qwen3', 'model': config.model,
                     'max_words': paraphraser.MAX_WORDS, 'max_chars': paraphraser.MAX_CHARS,
-                    'external_processing': True}
-        except gemini.GenerationError as error:
-            return {'configured': False, 'provider': 'Google Gemini', 'message': str(error),
+                    'external_processing': False, 'requests_per_hour': hourly_limit()}
+        except generation.GenerationError as error:
+            return {'configured': False, 'provider': 'Local Qwen3', 'message': str(error),
                     'max_words': paraphraser.MAX_WORDS, 'max_chars': paraphraser.MAX_CHARS,
-                    'external_processing': True}
+                    'external_processing': False, 'requests_per_hour': hourly_limit()}
 
     @router.post('/paraphrases', status_code=202)
     def create(payload: ParaphraseInput, request: Request, background: BackgroundTasks,
@@ -129,9 +136,9 @@ def register_paraphrasing(app, require_exact, require_semantic):
         except ValueError as error:
             raise HTTPException(422, str(error)) from None
         try:
-            gemini.settings()
+            generation.ensure_ready()
             paraphraser.validate_model_files()
-        except (gemini.GenerationError, RuntimeError, ValueError):
+        except (generation.GenerationError, RuntimeError, ValueError):
             raise HTTPException(503, 'Paraphrasing is not ready. Ask the administrator to check generation and meaning-verifier setup.') from None
         require_exact()
         require_semantic()
