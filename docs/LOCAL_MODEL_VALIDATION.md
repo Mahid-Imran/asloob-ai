@@ -44,3 +44,31 @@ Raw benchmark evidence is saved locally in ignored
 `output/local_model_benchmark.json`. These are development fixtures, not a
 held-out accuracy benchmark. Independent Urdu reviewers and a larger unseen
 evaluation are still required for formal SRS quality acceptance.
+
+## Full website PDF-to-DOCX check
+
+The live check on 26 December used Windows Python/llama.cpp with Qdrant and
+Mailpit in Docker. The connected collections contained 45,595,328 exact records
+and 1,000,000 semantic vectors. The first document review missed the deliberately
+awkward paragraph. Clarifying that an `original` similarity classification says
+nothing about writing quality corrected this fixture's review; the review cache
+version was advanced so earlier results are not reused.
+
+The final real run completed PDF similarity, automatic local inspection,
+optional generation and explicitly approved DOCX export in 110.31 seconds.
+It reviewed both sentences and recommended the awkward unmatched paragraph.
+The integration test verified cross-account rejection, rejection of export
+without approval, unchanged original PDF bytes, preservation of every unselected
+extracted-text paragraph and exactly one PDF-analysis usage unit.
+
+The exported test alternative carried `needs_review` warnings. This export
+checks the user's explicit-approval workflow, not the linguistic correctness
+of that alternative. Other alternatives may pass automated checks while still
+containing writing errors. Neither NLI nor these development fixtures establish
+independent Urdu quality acceptance. No ASLOOB-specific fine-tuning has been
+performed. The complete Linux model-sidecar image remains untested; Compose
+configuration validation is separate from the verified host-model topology.
+
+Local evidence: ignored `output/document_rewrite_live_check.json` and
+`output/document_rewrite_live.docx`. Following the reviewer clarification,
+43 provider/inspection regression tests passed.

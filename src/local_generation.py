@@ -165,6 +165,9 @@ def inspect_sentences(sentences):
     instruction = (
             'Review these Urdu document sentences in their supplied order and context. Identify only sentences '
             'that would benefit from rephrasing for clarity, awkward wording, repetition, or reference overlap. '
+            'The classification original means no reference match; it says NOTHING about writing quality. '
+            'Look carefully for redundant clauses, tautology and repeated content words in original sentences too. '
+            'Recommend a sentence when unnecessary repetition makes it awkward, even if its meaning is understandable. '
             'Similarity classifications are evidence, not proof of misconduct. Do not recommend rewriting '
             'properly attributed quotations merely to disguise overlap. Do not change facts, remove citations '
             'or produce rewritten text. Recommend each sentence at most once. Return only recommended sentence IDs with a specific English reason under 25 words '

@@ -36,7 +36,7 @@ def batches(report):
 
 
 def cache_key(digest):
-    return hashlib.sha256((digest + ':local-qwen3-v1:' + generation.MODEL_REVISION).encode()).hexdigest()
+    return hashlib.sha256((digest + ':local-qwen3-v2:' + generation.MODEL_REVISION).encode()).hexdigest()
 
 
 def get(report_id, db):
