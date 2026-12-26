@@ -56,6 +56,67 @@ def base():
     return '/api/reports/' + REPORT_ID
 
 
+def test_document_preview_groups_adjacent_suggestions_in_context():
+    report = {'results': [{'page_number': 1, 'uploaded_sentence': s} for s in [A, B]]}
+    manifest = document_store.build_manifest([{'page_number': 1, 'text': f'Heading\n{A}\n{B}\nFooter'}], report['results'])
+    preview = module.document_preview(manifest, [{'sentence_id': i, 'reason': 'Improve clarity'} for i in [0, 1]])
+    assert len(preview['parts']) == 1
+    marks = [s for s in preview['pages'][0]['segments'] if s['highlighted']]
+    assert marks[0]['text'] == f'{A}\n{B}'
+    assert ''.join(s['text'] for s in preview['pages'][0]['segments']) == manifest['pages'][0]['text']
+
+
+def test_interrupted_document_counts_unfinished_text_as_retained():
+    row = dict(id='job', report_id=REPORT_ID, created_at='2026-12-26', status='interrupted', error='Restarted',
+               items=json.dumps([{'sentence_id': 0, 'status': 'queued'}, {'sentence_id': 1, 'status': 'running'}]))
+    assert module.public_job(row)['document_summary']['retained'] == 2
+
+
+def test_whole_document_approval_and_safe_download(site):
+    site['generate'].side_effect = [
+        {'alternatives': [{'id': 1, 'text': 'Uncertain wording', 'status': 'needs_review', 'warnings': ['Check meaning']},
+                          {'id': 2, 'text': REWRITE, 'status': 'checks_passed', 'warnings': []}]},
+        {'alternatives': [{'id': 1, 'text': 'Unsafe changed fact', 'status': 'needs_review', 'warnings': ['Check facts']}]}]
+    client = site['client']
+    response = client.post(base() + '/rewrites', json={'whole_document': True})
+    assert response.status_code == 202
+    endpoint = base() + '/rewrites/' + response.json()['id']
+    job = client.get(endpoint).json()
+    assert job['document_summary'] == {'suggested': 2, 'updated': 1, 'retained': 1, 'processed': 2}
+    assert REWRITE in ''.join(s['text'] for p in job['document']['pages'] for s in p['segments'])
+    exported = client.post(endpoint + '/document')
+    assert exported.status_code == 200
+    with ZipFile(BytesIO(exported.content)) as archive:
+        root = ET.fromstring(archive.read('word/document.xml'))
+    texts = [node.text for node in root.findall('.//{http://schemas.openxmlformats.org/wordprocessingml/2006/main}t')]
+    assert texts == ['Header', REWRITE, B, A, 'Footer']
+    site['user']['id'] = 'other'
+    assert client.post(endpoint + '/document').status_code == 404
+
+
+def test_no_checked_changes_cannot_claim_updated_download(site):
+    site['generate'].side_effect = lambda *a, **k: {'alternatives': [{'id': 1, 'text': 'Uncertain', 'status': 'needs_review', 'warnings': ['Check meaning']}]}
+    client = site['client']
+    response = client.post(base() + '/rewrites', json={'whole_document': True})
+    assert client.post(base() + '/rewrites/' + response.json()['id'] + '/document').status_code == 422
+
+
+def test_whole_document_approval_handles_more_than_five_recommendations(site):
+    report = {'results': [{'page_number': 1, 'uploaded_sentence': A, 'classification': 'original'} for _ in range(8)]}
+    with workspace_api.connection() as db:
+        db.execute('UPDATE reports SET report=? WHERE id=?', (json.dumps(report), REPORT_ID))
+    manifest = document_store.build_manifest([{'page_number': 1, 'text': '\n'.join([A] * 8)}], report['results'])
+    (site['path'] / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
+    digest = document_store.load(workspace_api.STORE, REPORT_ID)[1]
+    with module.connection() as db:
+        db.execute('UPDATE inspections SET manifest_hash=?,recommendations=? WHERE report_id=?',
+                   (module.document_inspection.cache_key(digest), json.dumps([{'sentence_id': i, 'reason': 'Improve wording', 'category': 'wording'} for i in range(8)]), REPORT_ID))
+    response = site['client'].post(base() + '/rewrites', json={'whole_document': True})
+    assert response.status_code == 202
+    assert site['generate'].call_count == 8
+    assert site['client'].post(base() + '/rewrites/' + response.json()['id'] + '/document').status_code == 200
+
+
 def test_legacy_review_requires_fresh_local_inspection(site):
     with module.connection() as db:
         db.execute("UPDATE inspections SET manifest_hash='legacy-cloud-digest'")

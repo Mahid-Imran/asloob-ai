@@ -51,7 +51,7 @@ ASLOOB_PARAPHRASE_ENABLED=true
 ASLOOB_PARAPHRASE_MODEL=asloob-urdu-qwen3-4b
 ASLOOB_LOCAL_LLM_URL=http://127.0.0.1:8081
 ASLOOB_LOCAL_LLM_KEY_FILE=data/generation/local-llm.key
-ASLOOB_WRITING_REQUESTS_PER_HOUR=60
+ASLOOB_WRITING_REQUESTS_PER_HOUR=300
 ```
 
 The application validates the loaded model alias before accepting work. It
@@ -126,7 +126,7 @@ Short passages accept 3–80 words, up to 1,000 characters, with 1–3 alternati
 Document review supports up to 200 analysed sentences / 60,000 characters in
 groups of at most six sentences / 3,000 serialized characters, at most 60 groups.
 Longer input is declined explicitly. Review and rewriting share a configurable
-hourly work allowance (default 60). Unattempted reserved units are returned on
+hourly work allowance (default 300). Unattempted reserved units are returned on
 failure/restart. One active job per user and four queued jobs per workflow are
 allowed; actual ML work is serialized by the existing analysis lock. Use one
 API worker per workspace. Failed generation is never automatically replayed.

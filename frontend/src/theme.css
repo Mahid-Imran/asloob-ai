@@ -322,6 +322,44 @@ em { color: var(--teal); }
 .improvement-steps li > span { background: #e7f5ef; border: 1px solid #cce5da; color: #267d6b; box-shadow: 0 3px 7px #17364b06; }
 .improvement-steps li { border-top: 2px solid #d6e7e5; padding-top: 16px; }
 .improvement-sentence { border-color: #e1e9ed; }
+.passage-journey { display:flex; flex-wrap:wrap; align-items:center; gap:16px; padding:18px 24px; margin:20px 0 28px; background:#fff; border:1px solid #dce8e8; border-radius:16px; color:#718391; font-size:14px; }
+.passage-journey > span { display:flex; align-items:center; gap:8px; }
+.passage-journey .done { color:#177467; font-weight:600; }
+.passage-workspace { display:grid; grid-template-columns:minmax(0,1fr) 340px; gap:28px; align-items:start; }
+.passage-main { min-width:0; }
+.passage-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:20px; margin-bottom:20px; }
+.passage-heading h2 { margin:0 0 8px; font-size:23px; }
+.passage-heading p { color:#6b8090; max-width:600px; }
+.passage-paper { background:#fff; border:1px solid #dde7eb; border-radius:18px; padding:28px 36px 44px; margin-bottom:24px; box-shadow:0 12px 34px #15384c08, 0 3px 0 #e9efef; }
+.passage-page-label { display:flex; align-items:center; gap:8px; color:#7c8d9a; font-size:12px; padding-bottom:18px; border-bottom:1px solid #edf1f2; }
+.passage-copy { white-space:pre-wrap; overflow-wrap:anywhere; line-height:2.8; padding-top:28px; color:#1b3b4e; font-size:22px; }
+.passage-copy mark { background:#fff1c9; color:inherit; padding:5px 2px; border-radius:5px; box-decoration-break:clone; -webkit-box-decoration-break:clone; }
+.passage-number { display:inline-flex; align-items:center; justify-content:center; width:20px; height:20px; margin-inline-end:8px; background:#b47c26; color:white; border-radius:6px; font:600 11px system-ui; vertical-align:middle; }
+.is-updated .passage-copy mark { background:#e4f4eb; }
+.is-updated .passage-number { background:#24846c; }
+.passage-sidebar { display:grid; gap:20px; position:sticky; top:24px; }
+.passage-decision { padding:26px; background:linear-gradient(150deg,#fff,#f0f8f5); border-color:#d2e7dd; }
+.passage-eyebrow { display:flex; align-items:center; gap:7px; font-size:10px; letter-spacing:.12em; color:#24796b; font-weight:700; margin-bottom:20px; }
+.passage-decision h2 { font-size:24px; line-height:1.3; margin-bottom:16px; }
+.passage-decision p { color:#617a87; font-size:14px; line-height:1.75; }
+.passage-decision > .button { display:flex; width:100%; justify-content:center; margin-top:12px; white-space:normal; text-align:center; }
+.passage-notes h3 { margin:0 0 18px; }
+.passage-notes > div { border-top:1px solid #e6eded; padding-top:14px; margin-top:14px; }
+.passage-notes strong { font-size:13px; color:#805d23; }
+.passage-notes p, .passage-format { font-size:12px; line-height:1.8; color:#6d8390; }
+.passage-totals { display:flex; gap:28px; padding:16px 0; }
+.passage-totals div { display:grid; gap:4px; }
+.passage-totals strong { font-size:30px; color:#197767; }
+.passage-totals span { font-size:12px; color:#617a87; }
+.passage-running { background:#edf7f3; border-radius:12px; padding:18px; margin-bottom:20px; }
+.passage-running p { margin-bottom:0; color:#5d7a71; font-size:13px; }
+.passage-history { margin-top:24px; }
+.passage-history summary { cursor:pointer; font-weight:600; }
+.passage-history .button-row { margin-top:18px; }
+.passage-view-toggle { display:flex; gap:8px; margin-bottom:18px; }
+.passage-view-toggle .active { color:#156e5b; background:#e4f4eb; border-color:#a9d4bf; }
+@media(max-width:1100px) { .passage-workspace { grid-template-columns:minmax(0,1fr) 290px; gap:18px; } .passage-paper { padding:24px; } }
+@media(max-width:800px) { .passage-workspace { display:flex; flex-direction:column; } .passage-sidebar { position:static; width:100%; order:0; } .passage-main { width:100%; } .passage-heading { flex-wrap:wrap; } .passage-copy { font-size:20px; } .passage-journey { gap:10px; font-size:12px; padding:14px; } }
 .improvement-sentence .urdu, .document-rewrite-item .urdu { padding: 16px 20px; background: #f7fafb; border: 1px solid #e4edf0; border-radius: 12px; margin: 12px 0; }
 .document-alternative { border-color: #dce8ec; }
 .replacement-option { accent-color: var(--teal); }
