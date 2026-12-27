@@ -121,26 +121,35 @@ def main():
         print('PASS: similarity and automatic Local Qwen3 review completed; no eligible changes recommended, so no rewrite or export was attempted.', flush=True)
         return
     selected = eligible[0]
-    response = first.post(base_report + '/rewrites', json={'sentence_ids': [selected]})
+    response = first.post(base_report + '/rewrites', json={'whole_document': True})
     assert response.status_code == 202, f'Rewrite HTTP {response.status_code}: {response.text}'
     job_id = response.json()['id']
     job_path = base_report + '/rewrites/' + job_id
     assert other.get(job_path).status_code == 404
     job = wait(job_path)
     assert job['status'] == 'completed', job.get('error')
-    item = job['items'][0]
-    alternative = item['result']['alternatives'][0]
+    accepted = {item['sentence_id']: alternative for item in job['items'] if item['status'] == 'ready'
+                for alternative in [next((a for a in item['result']['alternatives']
+                                           if a['status'] == 'checks_passed' and not a.get('warnings')), None)]
+                if alternative is not None}
+    if not accepted:
+        assert first.post(job_path + '/document').status_code == 422
+        assert not args.require_replacement, 'No checked rewrite available. Original text was safely retained.'
+        print('PASS: whole-document approval completed; uncertain replacements excluded and original retained.', flush=True)
+        return
+    selected, alternative = next(iter(accepted.items()))
     approval = {'approved': True, 'replacements': [{'sentence_id': selected, 'alternative_id': alternative['id']}]}
     assert first.post(job_path + '/export', json={**approval, 'approved': False}).status_code == 422
     assert other.post(job_path + '/export', json=approval).status_code == 404
-    response = first.post(job_path + '/export', json=approval)
+    assert other.post(job_path + '/document').status_code == 404
+    response = first.post(job_path + '/document')
     assert response.status_code == 200
     assert response.headers['cache-control'] == 'no-store'
     from src import document_store
     manifest, _ = document_store.load(Path('data/workspace'), report_id)
     original = Path('data/workspace/source_documents') / report_id / 'original.pdf'
     assert hashlib.sha256(original.read_bytes()).digest() == hashlib.sha256(fixture.read_bytes()).digest()
-    pages = document_store.apply_replacements(manifest, {selected: alternative['text']})
+    pages = document_store.apply_replacements(manifest, {key: value['text'] for key, value in accepted.items()})
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         root = ET.fromstring(archive.read('word/document.xml'))
     ns = {'w': 'http://schemas.openxmlformats.org/wordprocessingml/2006/main'}
@@ -159,7 +168,7 @@ def main():
                 'inspection': review['inspection'], 'recommendations': review['suggestions'],
                 'status': job['status'], 'alternative_status': alternative['status'],
                 'exact_summary': analysis['report']['summary'], 'elapsed_seconds': round(time.perf_counter() - started, 2),
-                'checks': ['owner isolation', 'explicit approval', 'original PDF unchanged', 'all unselected extracted text retained', 'single PDF quota unit']}
+                'checks': ['owner isolation', 'single whole-document approval', 'uncertain alternatives excluded', 'original PDF unchanged', 'all unselected extracted text retained', 'single PDF quota unit']}
     Path('output/document_rewrite_live_check.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding='utf-8')
     print('PASS: PDF similarity -> automatic Local Qwen3 inspection -> optional rewrite -> approved DOCX; owner isolation, unchanged text and quota verified.', flush=True)
     print('DOCX:', output, '; elapsed:', evidence['elapsed_seconds'], 'seconds.', flush=True)

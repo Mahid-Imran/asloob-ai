@@ -1,123 +1,74 @@
-# Report driven document paraphrasing
+# Document-level improvement workflow
 
-The workflow starts with an uploaded, text-based Urdu PDF. The system first
-saves the similarity report, then automatically queues Local Qwen3 inspection of
-every analysed Urdu sentence, including unmatched text. The upload screen
-discloses local processing before submission. Open **Review improvements**
-to see Local Qwen3's recommendations and reasons. The system proposes the parts;
-users do not select sentence checkboxes. Choose **Yes, paraphrase the suggested
-parts** or **No, keep my document unchanged**. No submits no rewrite request
-and returns to the original report. Groups contain up to five eligible parts;
-remaining recommendations are proposed automatically in the next group after
-the current run. Already generated parts are excluded across the report's full
-rewrite history, including runs outside the ten recent runs shown on screen.
-Reading a saved report never repeats a completed inspection.
-Matching text may be a legitimate quotation; suggestions are
-optional and do not establish misconduct or a need to remove citations.
+Upload a text-based Urdu PDF and complete plagiarism analysis first. The local
+Qwen3 model then reviews every analysed Urdu sentence, including unmatched
+writing, for unclear wording, repetition and reference overlap. Similarity
+evidence is not proof that a passage needs rewriting. Reviews are cached by
+source digest, model revision and review version; unavailable or interrupted
+reviews can be started again explicitly.
 
-Local Qwen3 inspects clarity, wording, repetition and reference-overlap evidence.
-Inspection returns existing sentence IDs, reasons and categories only; it does
-not generate replacements or modify the file. An empty recommendation list is
-valid. Model-supplied IDs and reasons are validated. Recommendations never
-replace the similarity score or establish that rewriting is necessary.
+The React improvement screen displays the complete retained text as pages.
+Adjacent recommendations on the same page are grouped into highlighted
+passages, with compact reasons beside the document. It does not show separate
+sentence cards, checkboxes or alternative-selection forms. Choose **Yes,
+improve my document** once to process all eligible recommendations, or **No,
+keep it unchanged** to return to the report without a generation request.
+The backend still uses bounded sentence inference internally to fit the CPU
+model and preserve occurrence-safe source mappings.
 
-Click **Yes, paraphrase the suggested parts** to send the system-proposed group and up to
-two relevant reference excerpts per sentence to the local Qwen3 model.
-Review the original, alternatives and automated warnings. **Keep original** is
-the default for every sentence. Choose alternatives explicitly, then click
-**Approve replacements and download DOCX**. The short-passage tool remains at
-`/#/rewrite-text`; `/#/paraphrase` introduces the document workflow.
+After processing, the system selects the first alternative passing all current
+automated checks for each recommended occurrence. Alternatives with warnings
+are never silently applied. Failed, skipped, uncertain or overlong text keeps
+its original wording; partial completion is shown clearly. Only actually
+updated passages are highlighted in the updated preview. Original and updated
+document views can be compared without choosing individual sentences.
 
-## Download behavior
+**Download updated DOCX** exports these checked changes together. No additional
+sentence approval is required. Download remains an explicit user action; no
+export happens on page load. If no change passed the checks, the interface says
+the original was retained and the updated-file endpoint declines the export.
+Automated checks can miss factual or grammatical errors: review the resulting
+writing before use. The original plagiarism report describes the original
+upload; the download is not automatically rechecked.
 
-The editable DOCX contains the extracted page text, with replacements applied
-only to the selected sentence occurrences. Repeated sentences have separate
-identifiers. All unselected extracted text, including text outside the Urdu
-analysis, is retained. Headers and line breaks come from PDF extraction, which
-may differ from the document's intended reading order.
+## Input limits and execution
 
-The export uses a fresh text layout with Urdu right-to-left paragraphs. Original
-PDF styling, images, tables and page geometry are not reconstructed. Extraction
-cannot recover text that was never present in the PDF text layer. Scanned PDFs
-still require OCR. DOCX upload and automatic rechecking of the export are not
-part of this increment. The original report's score always describes the
-original upload, never the rewritten download.
+Review supports up to 200 analysed Urdu sentences / 60,000 characters. Larger
+documents are declined explicitly rather than reviewed only in part. Local
+inference reviews bounded groups and rewrites eligible passages internally in
+units of 3–80 words and up to 1,000 characters. Unsupported text stays unchanged.
+All recommendations are included in a single document job, replacing the
+previous five-sentence UI batches. A configurable local allowance defaults to
+300 work units per user per hour so a 200-sentence document plus its review can
+fit. Earlier usage may still require waiting; administrators can lower this
+allowance for shared hardware. CPU processing may take many minutes.
 
-## Persistence and access
+ML work runs sequentially under the existing analysis lock. Generation failure
+stops further calls, preserves completed work and returns never-attempted
+reserved units. Interrupted jobs are marked on restart; there is no hidden
+retry. Use one API worker per workspace. Writing and export do not consume
+additional PDF-analysis plan units.
 
-- Newly completed reports retain the original PDF and an occurrence manifest
-  in `data/workspace/source_documents/<report-id>/`. The manifest binds each
-  analysed sentence to its source page and character range.
-- Old reports have no retained source. Reupload and analyse the PDF to enable
-  download. Failed source mapping leaves the plagiarism report usable but
-  disables rewriting rather than guessing where replacements belong.
-- Private rewrite history lives in `data/workspace/document_rewrites.sqlite3`.
-  The same database stores separate inspection status and recommendations.
-  All routes require a verified account and enforce report/job ownership;
-  mutations and exports require CSRF protection. Source files are not public.
-- Deleting a finished report removes its retained source and rewrite history.
-  Deletion is blocked while its analysis, inspection or rewrite is active. Temporary upload
-  files are removed when analysis finishes. Backups need their own retention policy.
-- Only alternatives generated for that report/run can be exported. The server
-  checks the manifest digest and source spans again before applying changes.
-  Exports are returned with `Cache-Control: no-store`.
+## Privacy, persistence and export
 
-## Execution and limits
+All source previews, recommendations, jobs and exports require verified access
+and report ownership. Mutations require CSRF protection. Source manifests bind
+each analysed occurrence to its page and range; the server rechecks the source
+digest and mappings before export. Repeated wording in different locations is
+handled independently. No document text is sent to a hosted AI provider.
 
-The existing Qdrant retrieval, local model runtime and local meaning verifier
-are shared with the short-passage tool; see [provider setup](PARAPHRASING.md).
-Each sentence must fit its 3–80-word, 1,000-character input limit. Overlong
-sentences remain visible with a limitation and cannot be selected.
+Private originals and manifests live in ignored
+`data/workspace/source_documents/<report-id>/`. Inspection/rewrite history is
+stored in the private SQLite workspace. Deleting a report removes its source
+and history; deletion is blocked while work is active. Older reports lacking
+retained source must be uploaded again. The document remains readable if
+writing inspection fails; its similarity result is not overwritten.
 
-Inspection and rewrite queues each permit one active run per user and four
-globally. Inspections and both writing tools share a configurable hourly work allowance (default 60 units).
-Inspection batches contain up to six analysed Urdu sentences and 3,000 serialized
-characters. Writing review supports up to 200 sentences, 60,000 sentence characters
-and at most 60 batches per document. Larger inputs are explicitly declined for
-review, while their similarity reports remain available; no silent partial
-review is presented as complete. Each batch reserves one request unit.
-Completed inspections are cached by document digest and local model revision; retired cloud reviews must be repeated locally. Failed/interrupted reviews can be explicitly
-restarted with **Review document with Local Qwen3**. A document
-run reserves selected sentence slots upfront, then returns slots for sentences
-never attempted when an earlier call fails or the process restarts. Attempted
-calls remain counted, including failures with uncertain local work.
-Startup reconciliation also returns unstarted slots from older failed runs.
-Use **Retry unfinished sentences** to start a new run for only the unfinished
-items, leaving completed alternatives in their original run. PDF analysis allowance is charged only
-for the original successful plagiarism check, not writing/export.
+DOCX preserves extracted text and changes only selected occurrences. PDF
+layout, images and tables are not reconstructed. Scanned files still require
+the separate OCR module. The existing explicit per-alternative API remains
+available for compatibility and tests, but the React document workflow uses
+`POST /api/reports/{id}/rewrites` with `{"whole_document":true}` and the owned
+`POST /api/reports/{id}/rewrites/{job}/document` endpoint.
 
-Generation runs sequentially under the existing analysis lock. Requests use
-the private local model service, with no external provider or cloud fallback.
-Failed or ambiguous generation requests are never automatically replayed.
-On failure, finished suggestions remain usable; unfinished sentences stay
-unchanged. Unattempted inspection and rewrite units are returned, including
-after restart. Restart recovery preserves finished suggestions.
-Use one API
-worker per workspace, as with the existing background analysis queue.
-
-## Verification
-
-```powershell
-.runtime/python312/python.exe -m pytest tests/test_document_store.py tests/test_document_rewrites.py -q
-npm.cmd --prefix frontend test
-npm.cmd --prefix frontend run build
-```
-
-With the local API, Qdrant, Mailpit and Local Qwen3 configured, explicitly authorize
-live inspection and rewriting against the repository's public PDF fixture:
-
-```powershell
-.runtime/python312/python.exe scripts/smoke_document_rewriting.py --live
-```
-
-For repeated local runs, add `--reuse-test-accounts` after two document test
-accounts exist. It uses normal password recovery through local Mailpit for only
-the specifically named `document-<hex>@gmail.com` test accounts; credentials stay
-in memory and signup protections remain enabled. Recovery/login rate limits
-still apply. Never point this development check at a public mail deployment.
-
-This creates local test accounts, checks ownership and explicit approval,
-verifies retained original bytes and every exported paragraph, and writes the
-test DOCX and evidence under ignored `output/`. It consumes one PDF analysis
-for its test account, the review batch requests and one rewrite request. Independent Urdu quality review
-is still needed; automated meaning checks can miss changed facts.
+See [local model setup](LOCAL_MODEL.md) for assets, startup and model limits.

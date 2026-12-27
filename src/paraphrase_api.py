@@ -55,9 +55,9 @@ def public_job(row):
 
 def hourly_limit():
     try:
-        return max(1, min(200, int(os.getenv('ASLOOB_WRITING_REQUESTS_PER_HOUR', '60'))))
+        return max(1, min(1000, int(os.getenv('ASLOOB_WRITING_REQUESTS_PER_HOUR', '300'))))
     except ValueError:
-        return 60
+        return 300
 
 
 def _reserve_units(db, user_id, units, request_id, now):

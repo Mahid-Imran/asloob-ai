@@ -21,7 +21,7 @@ services:
       ASLOOB_PARAPHRASE_MODEL: "asloob-urdu-qwen3-4b"
       ASLOOB_LOCAL_LLM_URL: "http://local-llm:8081"
       ASLOOB_LOCAL_LLM_KEY_FILE: /writing-model/local-llm.key
-      ASLOOB_WRITING_REQUESTS_PER_HOUR: "${ASLOOB_WRITING_REQUESTS_PER_HOUR:-60}"
+      ASLOOB_WRITING_REQUESTS_PER_HOUR: "${ASLOOB_WRITING_REQUESTS_PER_HOUR:-300}"
       ASLOOB_SEMANTIC_PROGRESS: /app/data/semantic/qdrant_expansion.json
       ASLOOB_ENV: "${ASLOOB_ENV:-development}"
       ASLOOB_PUBLIC_URL: "${ASLOOB_PUBLIC_URL:-http://127.0.0.1:8000}"

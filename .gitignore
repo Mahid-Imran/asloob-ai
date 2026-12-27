@@ -4,6 +4,9 @@
 !.env.example
 .vscode/
 .idea/
+.aws/
+.secrets/
+amplify.local.json
 
 # Local runtimes, dependencies, and compiled frontend
 .venv/

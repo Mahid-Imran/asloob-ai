@@ -72,3 +72,30 @@ configuration validation is separate from the verified host-model topology.
 Local evidence: ignored `output/document_rewrite_live_check.json` and
 `output/document_rewrite_live.docx`. Following the reviewer clarification,
 43 provider/inspection regression tests passed.
+
+## Passage-based document interface
+
+The React workflow now shows retained document pages with adjacent recommended
+spans grouped into highlighted passages. One Yes submits all eligible
+recommendations, including more than five; No submits no generation request.
+The updated preview and download use only alternatives with passing checks and
+no warnings. Other text stays original. Original/updated views can be compared
+without per-sentence controls. A zero-change run cannot claim an updated file.
+
+The complete backend suite passed 267 tests plus five subtests; an additional
+interrupted-document summary regression was added and the final 17 document
+tests passed. The React suite passed 47 tests, the final seven document-screen
+tests passed again after history handling changed, and the production build
+succeeded. Tests include grouped passage boundaries, complete source previews,
+all recommendations in one job, exclusion of uncertain alternatives, unchanged
+text, owned export and interrupted-job retention.
+
+The initial live check produced only uncertain alternatives: the new document
+endpoint correctly refused a misleading updated-file download. A second public
+paragraph fixture containing clear repeated clauses completed the entire real
+flow in 102.26 seconds. It verified a single whole-document approval, exclusion
+of uncertain alternatives, owner isolation, original PDF preservation, unchanged
+unselected text and one PDF-plan unit. The checked DOCX is saved in ignored
+`output/document_rewrite_live.docx`. Browser automation was unavailable; live
+visual inspection was not claimed. DOM interaction tests and the running HTTP
+service were verified.

@@ -116,7 +116,7 @@ export default function ParaphrasePage() {
           <p className="rewrite-disclosure"><Icon name="Globe" size={16} /> Clicking Generate processes your text and up to two short reference excerpts locally with Qwen3. No document text is sent to a hosted AI provider. Results are saved privately in your account.</p>
           <div className="button-row"><button className="button" type="submit" disabled={!config?.configured || busy || words < 3 || words > 80}>
             <Icon name="Sparkles" size={18} />{busy ? "Working on your wording…" : "Generate alternatives"}</button>
-            <span className="hint">Local model · Up to {config?.requests_per_hour || 60} requests per hour</span></div>
+            <span className="hint">Local model · Up to {config?.requests_per_hour || 300} requests per hour</span></div>
         </form>
       </section>
       <aside className="panel rewrite-history"><h2>Recent rewrites</h2><p className="hint">Only you can open these drafts.</p>

@@ -91,12 +91,61 @@ def suggestions(report, recommendations):
 
 
 def public_job(row):
-    return {key: row[key] for key in ('id', 'report_id', 'created_at', 'status', 'error')} | {'items': json.loads(row['items'])}
+    items = json.loads(row['items'])
+    accepted = automatic_replacements(items)
+    finished = row['status'] not in ACTIVE
+    return {key: row[key] for key in ('id', 'report_id', 'created_at', 'status', 'error')} | {
+        'items': items, 'document_summary': {
+            'suggested': len(items), 'updated': len(accepted),
+            'retained': len(items) - len(accepted) if finished else sum(item['status'] in {'ready', 'failed', 'skipped'} and item['sentence_id'] not in accepted for item in items),
+            'processed': sum(item['status'] in {'ready', 'failed', 'skipped'} for item in items)}}
+
+
+def automatic_replacements(items):
+    """A single approval never silently applies an uncertain alternative."""
+    return {item['sentence_id']: candidate
+            for item in items if item['status'] == 'ready' and item.get('result')
+            for candidate in [next((value for value in item['result']['alternatives']
+                                    if value['status'] == 'checks_passed' and not value.get('warnings')), None)]
+            if candidate is not None}
+
+
+def document_preview(manifest, recommendations, replacements=None):
+    """Group adjacent recommended spans into passages, preserving all other source text."""
+    by_id = {item['sentence_id']: item for item in recommendations}
+    pages, parts = [], []
+    replacements = replacements or {}
+    for page in manifest['pages']:
+        text = page['text']
+        groups = []
+        for span in sorted((s for s in manifest['sentences'] if s['page_number'] == page['page_number'] and s['sentence_id'] in by_id), key=lambda s: s['start']):
+            if groups and not text[groups[-1][-1]['end']:span['start']].strip() and '\n\n' not in text[groups[-1][-1]['end']:span['start']]:
+                groups[-1].append(span)
+            else:
+                groups.append([span])
+        segments, cursor = [], 0
+        for group in groups:
+            start, end = group[0]['start'], group[-1]['end']
+            segments.append({'text': text[cursor:start], 'highlighted': False})
+            passage, position = '', start
+            for span in group:
+                passage += text[position:span['start']] + replacements.get(span['sentence_id'], text[span['start']:span['end']])
+                position = span['end']
+            passage += text[position:end]
+            part_id = len(parts) + 1
+            reasons = list(dict.fromkeys(by_id[s['sentence_id']]['reason'] for s in group))
+            parts.append({'id': part_id, 'page_number': page['page_number'], 'reasons': reasons})
+            segments.append({'text': passage, 'highlighted': True, 'part_id': part_id})
+            cursor = end
+        segments.append({'text': text[cursor:], 'highlighted': False})
+        pages.append({'page_number': page['page_number'], 'segments': segments})
+    return {'pages': pages, 'parts': parts}
 
 
 class RewriteInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
-    sentence_ids: list[int] = Field(min_length=1, max_length=5)
+    sentence_ids: list[int] = Field(default_factory=list, max_length=5)
+    whole_document: bool = False
 
 
 class ApprovedReplacement(BaseModel):
@@ -108,7 +157,7 @@ class ApprovedReplacement(BaseModel):
 class ExportInput(BaseModel):
     model_config = ConfigDict(extra='forbid')
     approved: bool = False
-    replacements: list[ApprovedReplacement] = Field(min_length=1, max_length=5)
+    replacements: list[ApprovedReplacement] = Field(min_length=1, max_length=200)
 
 
 def register_document_rewrites(app, require_exact, require_semantic):
@@ -180,7 +229,7 @@ def register_document_rewrites(app, require_exact, require_semantic):
         with document_store.MUTATION_LOCK:
             row, report = report_for_user(report_id, user['id'])
             available = document_store.available(workspace_api.STORE, report_id)
-            digest = document_store.load(workspace_api.STORE, report_id)[1] if available else None
+            manifest, digest = document_store.load(workspace_api.STORE, report_id) if available else (None, None)
             with connection() as db:
                 jobs = db.execute('SELECT * FROM rewrites WHERE report_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10',
                                   (report_id, user['id'])).fetchall()
@@ -195,7 +244,9 @@ def register_document_rewrites(app, require_exact, require_semantic):
             configured = True
         except generation.GenerationError:
             configured = False
+        recommendations = json.loads(inspection['recommendations']) if inspection and inspection['status'] == 'completed' else []
         return {'report_id': report_id, 'file_name': row['file_name'], 'document_available': available,
+                'document': document_preview(manifest, recommendations) if manifest else None,
                 'generation_configured': configured, 'requests_per_hour': hourly_limit(),
                 'inspection': document_inspection.public(inspection),
                 'generated_sentence_ids': generated_ids,
@@ -221,6 +272,8 @@ def register_document_rewrites(app, require_exact, require_semantic):
                user=Depends(require_verified_user)):
         check_csrf(request)
         report_for_user(report_id, user['id'])
+        if (payload.whole_document and payload.sentence_ids) or (not payload.whole_document and not payload.sentence_ids):
+            raise HTTPException(422, 'Approve all recommended parts or provide a selection, not both.')
         if len(set(payload.sentence_ids)) != len(payload.sentence_ids):
             raise HTTPException(422, 'Select each sentence only once.')
         try:
@@ -240,10 +293,13 @@ def register_document_rewrites(app, require_exact, require_semantic):
             if not inspection or inspection['status'] != 'completed' or inspection['manifest_hash'] != document_inspection.cache_key(digest):
                 raise HTTPException(409, 'Complete the Local Qwen3 document review before choosing sentences to rewrite.')
             choices = {item['sentence_id']: item for item in suggestions(report, json.loads(inspection['recommendations'])) if item['eligible']}
-            if any(index not in choices for index in payload.sentence_ids):
+            selected_ids = sorted(choices) if payload.whole_document else payload.sentence_ids
+            if not selected_ids:
+                raise HTTPException(422, 'No recommended parts are eligible for rewriting. Your document is unchanged.')
+            if any(index not in choices for index in selected_ids):
                 raise HTTPException(422, 'One or more sentences are not eligible for this rewrite preview.')
             items = [{'sentence_id': index, 'text': choices[index]['text'], 'page_number': choices[index]['page_number'],
-                      'status': 'queued', 'result': None, 'error': None} for index in payload.sentence_ids]
+                      'status': 'queued', 'result': None, 'error': None} for index in selected_ids]
             job_id = uuid.uuid4().hex
             with connection() as db:
                 db.execute('BEGIN IMMEDIATE')
@@ -268,7 +324,31 @@ def register_document_rewrites(app, require_exact, require_semantic):
 
     @router.get('/{report_id}/rewrites/{job_id}')
     def detail(report_id: str, job_id: str, user=Depends(require_verified_user)):
-        return public_job(owned_job(report_id, job_id, user['id']))
+        row = owned_job(report_id, job_id, user['id'])
+        output = public_job(row)
+        with document_store.MUTATION_LOCK:
+            if document_store.available(workspace_api.STORE, report_id):
+                manifest, digest = document_store.load(workspace_api.STORE, report_id)
+                if digest == row['manifest_hash']:
+                    items = json.loads(row['items'])
+                    accepted = automatic_replacements(items)
+                    recommendations = [{'sentence_id': item['sentence_id'], 'reason': 'Updated part'} for item in items if item['sentence_id'] in accepted]
+                    output['document'] = document_preview(manifest, recommendations,
+                        {key: value['text'] for key, value in accepted.items()})
+        return output
+
+    @router.post('/{report_id}/rewrites/{job_id}/document')
+    def download_document(report_id: str, job_id: str, request: Request,
+                          user=Depends(require_verified_user)):
+        check_csrf(request)
+        row = owned_job(report_id, job_id, user['id'])
+        if row['status'] in ACTIVE:
+            raise HTTPException(409, 'Wait for document rewriting to finish.')
+        chosen = automatic_replacements(json.loads(row['items']))
+        if not chosen:
+            raise HTTPException(422, 'No replacements passed the automated checks. Your original document is unchanged.')
+        payload = ExportInput(approved=True, replacements=[ApprovedReplacement(sentence_id=key, alternative_id=value['id']) for key, value in chosen.items()])
+        return export(report_id, job_id, payload, request, user)
 
     @router.post('/{report_id}/rewrites/{job_id}/export')
     def export(report_id: str, job_id: str, payload: ExportInput, request: Request,
