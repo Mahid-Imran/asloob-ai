@@ -12,9 +12,9 @@ import uuid
 from src.accounts import check_csrf, require_verified_user
 from src import document_store, workspace_api, paraphraser
 from src.docx_export import export_docx
-from src import gemini_generation as gemini
+from src import local_generation as generation
 from src import document_inspection
-from src.paraphrase_api import reserve_provider_requests, release_unstarted_requests
+from src.paraphrase_api import reserve_provider_requests, release_unstarted_requests, hourly_limit
 
 logger = logging.getLogger(__name__)
 ACTIVE = ('queued', 'running')
@@ -34,6 +34,9 @@ def connection():
         report_id TEXT PRIMARY KEY, user_id TEXT NOT NULL, created_at TEXT NOT NULL,
         status TEXT NOT NULL, manifest_hash TEXT NOT NULL, recommendations TEXT NOT NULL,
         reviewed_sentences INTEGER NOT NULL, error TEXT, request_count INTEGER NOT NULL)''')
+    db.execute('''CREATE TABLE IF NOT EXISTS inspection_reservations (
+        report_id TEXT PRIMARY KEY, request_id TEXT NOT NULL, user_id TEXT NOT NULL,
+        units INTEGER NOT NULL, started INTEGER NOT NULL DEFAULT 0)''')
     try:
         with db:
             yield db
@@ -120,6 +123,10 @@ def register_document_rewrites(app, require_exact, require_semantic):
             db.execute("UPDATE rewrites SET status='interrupted',error=? WHERE status IN ('queued','running')",
                        ('Generation was interrupted. Completed suggestions remain available; unfinished sentences were not changed.',))
             db.execute("UPDATE inspections SET status='interrupted',error='Document review was interrupted. Start the review again; your original file is unchanged.' WHERE status IN ('queued','running')")
+            for reservation in db.execute('SELECT * FROM inspection_reservations').fetchall():
+                release_unstarted_requests(reservation['user_id'], reservation['request_id'],
+                                           range(reservation['started'], reservation['units']))
+            db.execute('DELETE FROM inspection_reservations')
             # Reconcile earlier failed runs too. Never release slots for calls
             # marked running/failed/ready, whose provider usage may be real.
             for job in db.execute("SELECT id,user_id,items FROM rewrites WHERE status NOT IN ('queued','running')").fetchall():
@@ -145,7 +152,7 @@ def register_document_rewrites(app, require_exact, require_semantic):
                     item['status'] = 'ready'
                 except Exception as error:
                     item['status'] = 'failed'
-                    item['error'] = str(error) if isinstance(error, gemini.GenerationError) else 'This sentence could not be rewritten. It remains unchanged.'
+                    item['error'] = str(error) if isinstance(error, generation.GenerationError) else 'This sentence could not be rewritten. It remains unchanged.'
                     logger.warning('Document rewrite failed: %s (%s)', job_id, type(error).__name__)
                     failed = True
                 with connection() as db:
@@ -173,20 +180,23 @@ def register_document_rewrites(app, require_exact, require_semantic):
         with document_store.MUTATION_LOCK:
             row, report = report_for_user(report_id, user['id'])
             available = document_store.available(workspace_api.STORE, report_id)
+            digest = document_store.load(workspace_api.STORE, report_id)[1] if available else None
             with connection() as db:
                 jobs = db.execute('SELECT * FROM rewrites WHERE report_id=? AND user_id=? ORDER BY created_at DESC LIMIT 10',
                                   (report_id, user['id'])).fetchall()
                 inspection = document_inspection.get(report_id, db)
+                if inspection and (digest is None or inspection['manifest_hash'] != document_inspection.cache_key(digest)):
+                    inspection = None
                 generated_ids = sorted({item['sentence_id']
                     for saved in db.execute('SELECT items FROM rewrites WHERE report_id=? AND user_id=?', (report_id, user['id']))
                     for item in json.loads(saved['items']) if item['status'] == 'ready'})
         try:
-            gemini.settings()
+            generation.ensure_ready()
             configured = True
-        except gemini.GenerationError:
+        except generation.GenerationError:
             configured = False
         return {'report_id': report_id, 'file_name': row['file_name'], 'document_available': available,
-                'generation_configured': configured,
+                'generation_configured': configured, 'requests_per_hour': hourly_limit(),
                 'inspection': document_inspection.public(inspection),
                 'generated_sentence_ids': generated_ids,
                 'suggestions': suggestions(report, json.loads(inspection['recommendations'])) if inspection and inspection['status'] == 'completed' else [],
@@ -200,7 +210,7 @@ def register_document_rewrites(app, require_exact, require_semantic):
         report_for_user(report_id, user['id'])
         try:
             created = document_inspection.queue(report_id, user['id'])
-        except gemini.GenerationError as failure:
+        except generation.GenerationError as failure:
             raise HTTPException(503, str(failure)) from None
         if created:
             background.add_task(document_inspection.run, report_id)
@@ -214,10 +224,10 @@ def register_document_rewrites(app, require_exact, require_semantic):
         if len(set(payload.sentence_ids)) != len(payload.sentence_ids):
             raise HTTPException(422, 'Select each sentence only once.')
         try:
-            gemini.settings()
+            generation.ensure_ready()
             paraphraser.validate_model_files()
-        except (gemini.GenerationError, RuntimeError, ValueError):
-            raise HTTPException(503, 'Generation is not ready. Ask the administrator to check Gemini and the meaning verifier.') from None
+        except (generation.GenerationError, RuntimeError, ValueError):
+            raise HTTPException(503, 'Generation is not ready. Ask the administrator to check Local Qwen3 and the meaning verifier.') from None
         require_exact()
         require_semantic()
         with document_store.MUTATION_LOCK:
@@ -227,8 +237,8 @@ def register_document_rewrites(app, require_exact, require_semantic):
             _manifest, digest = document_store.load(workspace_api.STORE, report_id)
             with connection() as db:
                 inspection = document_inspection.get(report_id, db)
-            if not inspection or inspection['status'] != 'completed' or inspection['manifest_hash'] != digest:
-                raise HTTPException(409, 'Complete the Gemini document review before choosing sentences to rewrite.')
+            if not inspection or inspection['status'] != 'completed' or inspection['manifest_hash'] != document_inspection.cache_key(digest):
+                raise HTTPException(409, 'Complete the Local Qwen3 document review before choosing sentences to rewrite.')
             choices = {item['sentence_id']: item for item in suggestions(report, json.loads(inspection['recommendations'])) if item['eligible']}
             if any(index not in choices for index in payload.sentence_ids):
                 raise HTTPException(422, 'One or more sentences are not eligible for this rewrite preview.')

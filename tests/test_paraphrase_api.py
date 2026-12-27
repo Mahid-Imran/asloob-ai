@@ -8,7 +8,7 @@ import pytest
 
 from src import paraphrase_api as module
 from src.accounts import require_verified_user
-from src.gemini_generation import GenerationError, Settings
+from src.local_generation import GenerationError, Settings
 
 TEXT = 'پاکستان میں آج موسم خوشگوار ہے۔'
 REQUEST = {'text': TEXT, 'alternatives': 2, 'protected_terms': []}
@@ -16,9 +16,10 @@ REQUEST = {'text': TEXT, 'alternatives': 2, 'protected_terms': []}
 
 @pytest.fixture
 def site(monkeypatch, tmp_path):
+    monkeypatch.setenv('ASLOOB_WRITING_REQUESTS_PER_HOUR', '10')
     monkeypatch.setenv('ASLOOB_WORKSPACE', str(tmp_path))
     monkeypatch.setattr(module, 'check_csrf', Mock())
-    monkeypatch.setattr(module.gemini, 'settings', lambda: Settings('fixture-model', 'fixture-private-key'))
+    monkeypatch.setattr(module.generation, 'ensure_ready', lambda: Settings('fixture-model', 'fixture-private-key'))
     monkeypatch.setattr(module.paraphraser, 'validate_model_files', lambda: None)
     rewrite = Mock(return_value={'original_text': TEXT, 'alternatives': [{'id': 1, 'text': 'متبادل اردو عبارت', 'status': 'checks_passed'}]})
     monkeypatch.setattr(module.paraphraser, 'paraphrase', rewrite)
@@ -69,12 +70,13 @@ def test_cross_account_read_list_and_delete_are_blocked(site):
 def test_configuration_never_exposes_key(site):
     data = site['client'].get('/api/paraphrasing/config').json()
     assert data['configured'] is True
-    assert data['external_processing'] is True
+    assert data['external_processing'] is False
+    assert data['provider'] == 'Local Qwen3'
     assert 'fixture-private-key' not in json.dumps(data)
 
 
 def test_missing_configuration_cannot_queue_generation(site, monkeypatch):
-    monkeypatch.setattr(module.gemini, 'settings', Mock(side_effect=GenerationError('Not configured')))
+    monkeypatch.setattr(module.generation, 'ensure_ready', Mock(side_effect=GenerationError('Not configured')))
     assert site['client'].get('/api/paraphrasing/config').json()['configured'] is False
     assert site['client'].post('/api/paraphrases', json=REQUEST).status_code == 503
     site['rewrite'].assert_not_called()

@@ -9,11 +9,11 @@ vi.mock("../lib/api", () => ({ api: vi.fn() }));
 vi.mock("../context/AuthContext", () => ({ useAuth: () => ({ user: { id: "owner-one" } }) }));
 const original = "پاکستان میں آج موسم خوشگوار ہے۔";
 const rewritten = "آج پاکستان کا موسم خوشگوار ہے۔";
-const config = { configured: true, provider: "Google Gemini", max_words: 80, max_chars: 1000 };
+const config = { configured: true, provider: "Local Qwen3", max_words: 80, max_chars: 1000 };
 const completed = {
   id: "rewrite-one", status: "completed", created_at: "2026-12-20T00:00:00Z",
   input: { text: original, alternatives: 2, protected_terms: ["پاکستان"] },
-  result: { original_text: original, provider: "Google Gemini", retrieval: { vector_count: 1000000 },
+  result: { original_text: original, provider: "Local Qwen3", retrieval: { vector_count: 1000000 },
     reference_context: [{ text: "<img src=x onerror=alert(1)>", source_url: "javascript:alert(1)" }],
     alternatives: [{ id: 1, text: rewritten, status: "checks_passed", warnings: [], reference_matches: [] },
       { id: 2, text: "یہ ایک مختلف متبادل عبارت ہے۔", status: "needs_review", warnings: ["Numbers or dates changed."],
@@ -35,10 +35,10 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 function mount(path = "/paraphrase") { return render(<MemoryRouter initialEntries={[path]}><ParaphrasePage /></MemoryRouter>); }
 
-it("discloses hosted processing and submits the original text and protected terms", async () => {
+it("discloses local processing and submits the original text and protected terms", async () => {
   mount();
   await waitFor(() => expect(screen.getByRole("button", { name: "Generate alternatives" })).toBeDisabled());
-  expect(screen.getByText(/sends your text and up to two short reference excerpts to Google Gemini/)).toBeInTheDocument();
+  expect(screen.getByText(/processes your text and up to two short reference excerpts locally with Qwen3/)).toBeInTheDocument();
   fireEvent.change(screen.getByLabelText("Urdu text"), { target: { value: original } });
   fireEvent.change(screen.getByLabelText(/Keep these words/), { target: { value: "پاکستان" } });
   await waitFor(() => expect(screen.getByRole("button", { name: "Generate alternatives" })).toBeEnabled());
@@ -68,7 +68,7 @@ it("selects and copies an alternative while retaining the original and review wa
 it("does not allow generation when the provider is unconfigured", async () => {
   api.mockImplementation(async (path) => path === "/api/paraphrasing/config" ? { ...config, configured: false } : { jobs: [] });
   mount();
-  await screen.findByText(/Google Gemini is not connected yet/);
+  await screen.findByText(/Local Qwen3 is not connected yet/);
   fireEvent.change(screen.getByLabelText("Urdu text"), { target: { value: original } });
   expect(screen.getByRole("button", { name: "Generate alternatives" })).toBeDisabled();
   expect(api.mock.calls.some(([, options]) => options?.method === "POST")).toBe(false);

@@ -645,7 +645,7 @@ export function CheckerPage() {
             </button>
             <p className="privacy-note">
               <Icon name="LockKeyhole" size={14} />
-              After similarity analysis, Gemini reviews your analysed Urdu text for writing suggestions. Your document is changed only after your approval.
+              After similarity analysis, Local Qwen3 reviews your analysed Urdu text for writing suggestions. Your document is changed only after your approval.
             </p>
           </form>
         </section>
@@ -693,7 +693,7 @@ export function CheckerPage() {
               Use selectable Urdu text. Scanned images need OCR first; very
               short passages may be excluded.
             </p>
-            <p>After similarity analysis, analysed Urdu sentences and their match classifications are sent to Google Gemini for writing recommendations. No text changes unless you choose and approve replacements. A private source copy is retained with your report; deleting the report removes it.</p>
+            <p>After similarity analysis, analysed Urdu sentences and their match classifications are processed locally by Qwen3 for writing recommendations. No text changes unless you choose and approve replacements. A private source copy is retained with your report; deleting the report removes it.</p>
           </section>
         </aside>
       </div>
@@ -1252,7 +1252,7 @@ export function ReportPage() {
       </Alert>
       <Coverage report={report} />
       <section className="panel report-improvement-cta">
-        <div><h2>Gemini writing recommendations</h2><p>Gemini reviews your analysed sentences after this similarity check. Open its recommendations and reasons, then choose whether to paraphrase. Your file stays unchanged until you approve replacements.</p></div>
+        <div><h2>Local Qwen3 writing recommendations</h2><p>Local Qwen3 reviews your analysed sentences after this similarity check. Open its recommendations and reasons, then choose whether to paraphrase. Your file stays unchanged until you approve replacements.</p></div>
         <Link className="button secondary" to={`/improve/${encodeURIComponent(job.id)}`}><Icon name="Sparkles" size={18} />Review improvements</Link>
       </section>
       <section className="sentence-section">

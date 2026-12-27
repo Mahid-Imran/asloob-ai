@@ -38,6 +38,7 @@ data/checkpoints/
 data/reports/
 data/semantic/*
 !data/semantic/semantic_threshold.json
+data/generation/
 *.npy
 *.parquet
 uploads/

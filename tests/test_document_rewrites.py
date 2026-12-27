@@ -11,7 +11,7 @@ import pytest
 
 from src import document_rewrites as module, document_store, workspace_api
 from src.accounts import require_verified_user
-from src.gemini_generation import Settings
+from src.local_generation import Settings
 
 REPORT_ID = 'a' * 32
 A = 'یہ ایک اہم اردو جملہ ہے۔'
@@ -24,7 +24,7 @@ def site(monkeypatch, tmp_path):
     monkeypatch.setattr(workspace_api, 'STORE', tmp_path)
     monkeypatch.setenv('ASLOOB_WORKSPACE', str(tmp_path))
     monkeypatch.setattr(module, 'check_csrf', Mock())
-    monkeypatch.setattr(module.gemini, 'settings', lambda: Settings('fixture', 'private-fixture'))
+    monkeypatch.setattr(module.generation, 'ensure_ready', lambda: Settings('fixture', 'private-fixture'))
     monkeypatch.setattr(module.paraphraser, 'validate_model_files', lambda: None)
     generate = Mock(side_effect=lambda text, **kwargs: {'original_text': text, 'alternatives': [
         {'id': 1, 'text': REWRITE, 'status': 'checks_passed', 'warnings': []}]})
@@ -42,7 +42,7 @@ def site(monkeypatch, tmp_path):
     (path / 'manifest.json').write_text(json.dumps(manifest, ensure_ascii=False), encoding='utf-8')
     _, digest = document_store.load(tmp_path, REPORT_ID)
     with module.connection() as db:
-        db.execute('INSERT INTO inspections VALUES(?,?,?,?,?,?,?,?,?)', (REPORT_ID, 'owner', '2026-12-20', 'completed', digest,
+        db.execute('INSERT INTO inspections VALUES(?,?,?,?,?,?,?,?,?)', (REPORT_ID, 'owner', '2026-12-20', 'completed', module.document_inspection.cache_key(digest),
                    json.dumps([{'sentence_id': i, 'reason': 'Consider clearer wording.', 'category': 'wording'} for i in [0, 2]]), 3, None, 1))
     user = {'id': 'owner', 'email_verified': True}
     app = FastAPI()
@@ -54,6 +54,32 @@ def site(monkeypatch, tmp_path):
 
 def base():
     return '/api/reports/' + REPORT_ID
+
+
+def test_legacy_review_requires_fresh_local_inspection(site):
+    with module.connection() as db:
+        db.execute("UPDATE inspections SET manifest_hash='legacy-cloud-digest'")
+    response = site['client'].get(base() + '/improvements')
+    assert response.json()['inspection']['status'] == 'not_started'
+    assert response.json()['suggestions'] == []
+    assert site['client'].post(base() + '/rewrites', json={'sentence_ids': [0]}).status_code == 409
+    site['generate'].assert_not_called()
+
+
+def test_restart_refunds_unstarted_local_inspection_batches(site):
+    from src import paraphrase_api
+    paraphrase_api.reserve_provider_requests('owner', 4, 'interrupted-inspection')
+    with module.connection() as db:
+        db.execute("UPDATE inspections SET status='running'")
+        db.execute('INSERT INTO inspection_reservations VALUES(?,?,?,?,?)',
+                   (REPORT_ID, 'interrupted-inspection', 'owner', 4, 1))
+    with TestClient(site['app']) as restarted:
+        review = restarted.get(base() + '/improvements').json()
+    assert review['inspection']['status'] == 'interrupted'
+    with paraphrase_api.connection() as db:
+        assert db.execute('SELECT count(*) FROM paraphrase_requests').fetchone()[0] == 1
+    with module.connection() as db:
+        assert db.execute('SELECT count(*) FROM inspection_reservations').fetchone()[0] == 0
 
 
 def test_review_is_opt_in_and_does_not_call_generator(site):
@@ -131,7 +157,7 @@ def test_report_deletion_is_blocked_during_generation(site):
 
 
 def test_total_failure_does_not_claim_completed_suggestions(site):
-    site['generate'].side_effect = module.gemini.GenerationError('Gemini is temporarily unavailable.')
+    site['generate'].side_effect = module.generation.GenerationError('Local Qwen3 is temporarily unavailable.')
     created = site['client'].post(base() + '/rewrites', json={'sentence_ids': [0, 2]})
     job = site['client'].get(base() + '/rewrites/' + created.json()['id']).json()
     assert job['status'] == 'failed'

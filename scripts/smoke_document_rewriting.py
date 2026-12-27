@@ -16,11 +16,11 @@ import httpx
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--live', action='store_true', help='Allow Gemini document inspection and one selected-sentence rewrite using a public fixture')
+    parser.add_argument('--live', action='store_true', help='Allow Local Qwen3 document inspection and one selected-sentence rewrite using a public fixture')
     parser.add_argument('--reuse-test-accounts', action='store_true', help='Reset two existing local document test accounts through Mailpit, avoiding repeated signup requests')
     parser.add_argument('--test-account-offset', type=int, choices=range(0, 20), default=0, help='Choose a different pair of existing local test accounts while preserving auth limits')
     parser.add_argument('--pdf', type=Path, default=Path('test_pdfs/asloob_combined_web_test.pdf'), help='Public test PDF to inspect and rewrite')
-    parser.add_argument('--require-replacement', action='store_true', help='Require at least one eligible Gemini recommendation for the positive export check')
+    parser.add_argument('--require-replacement', action='store_true', help='Require at least one eligible Local Qwen3 recommendation for the positive export check')
     args = parser.parse_args()
     if not args.live:
         parser.error('Pass --live to authorize the public-fixture provider call.')
@@ -81,14 +81,14 @@ def main():
         client.headers['X-CSRF-Token'] = client.get('/api/auth/csrf').json()['csrf_token']
 
     def wait(path):
-        for _ in range(180):
+        for _ in range(600):
             response = first.get(path)
             response.raise_for_status()
             data = response.json()
             if data['status'] not in {'queued', 'running'}:
                 return data
             time.sleep(2)
-        raise AssertionError('Background work exceeded six minutes.')
+        raise AssertionError('Background work exceeded twenty minutes.')
 
     signup(first)
     signup(other)
@@ -103,7 +103,7 @@ def main():
     analysis = wait(base_report)
     assert analysis['status'] == 'completed', analysis.get('error')
     assert analysis['document_available'], 'Sentence mapping/source retention failed.'
-    for _ in range(180):
+    for _ in range(600):
         review = first.get(base_report + '/improvements').json()
         if review['inspection']['status'] not in {'not_started', 'queued', 'running'}:
             break
@@ -118,7 +118,7 @@ def main():
     if not eligible:
         assert not args.require_replacement, 'No eligible changes recommended; use a fixture with a known writing problem.'
         assert first.get('/api/billing').json()['usage']['used'] == usage_before + 1
-        print('PASS: similarity and automatic Gemini review completed; no eligible changes recommended, so no rewrite or export was attempted.', flush=True)
+        print('PASS: similarity and automatic Local Qwen3 review completed; no eligible changes recommended, so no rewrite or export was attempted.', flush=True)
         return
     selected = eligible[0]
     response = first.post(base_report + '/rewrites', json={'sentence_ids': [selected]})
@@ -161,7 +161,7 @@ def main():
                 'exact_summary': analysis['report']['summary'], 'elapsed_seconds': round(time.perf_counter() - started, 2),
                 'checks': ['owner isolation', 'explicit approval', 'original PDF unchanged', 'all unselected extracted text retained', 'single PDF quota unit']}
     Path('output/document_rewrite_live_check.json').write_text(json.dumps(evidence, ensure_ascii=False, indent=2), encoding='utf-8')
-    print('PASS: PDF similarity -> automatic Gemini inspection -> optional rewrite -> approved DOCX; owner isolation, unchanged text and quota verified.', flush=True)
+    print('PASS: PDF similarity -> automatic Local Qwen3 inspection -> optional rewrite -> approved DOCX; owner isolation, unchanged text and quota verified.', flush=True)
     print('DOCX:', output, '; elapsed:', evidence['elapsed_seconds'], 'seconds.', flush=True)
 
 

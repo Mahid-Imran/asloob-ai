@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import pytest
 
 from src import paraphraser as module
-from src.gemini_generation import GenerationError
+from src.local_generation import GenerationError
 
 ORIGINAL = 'پاکستان میں آج موسم خوشگوار ہے۔'
 REWRITE = 'آج پاکستان کا موسم خوشگوار ہے۔'
@@ -12,12 +12,12 @@ REWRITE = 'آج پاکستان کا موسم خوشگوار ہے۔'
 
 @pytest.fixture
 def pipeline(monkeypatch):
-    monkeypatch.setattr(module.gemini, 'settings', lambda: None)
+    monkeypatch.setattr(module.generation, 'settings', lambda: None)
     monkeypatch.setattr(module, 'validate_model_files', lambda: None)
     monkeypatch.setattr(module, 'retrieve_context', lambda _: ([{'text': 'حوالے کا متن', 'source_url': 'https://example.org/'}],
                                                               {'vector_count': 1000000, 'context_count': 1}))
-    generator = Mock(return_value={'alternatives': [REWRITE], 'provider': 'Google Gemini', 'model': 'fixture'})
-    monkeypatch.setattr(module.gemini, 'generate', generator)
+    generator = Mock(return_value={'alternatives': [REWRITE], 'provider': 'Local Qwen3', 'model': 'fixture'})
+    monkeypatch.setattr(module.generation, 'generate', generator)
     monkeypatch.setattr(module, 'score_pairs', lambda pairs: [{'status': 'scored', 'score': .99} for _ in pairs])
     monkeypatch.setattr(module, 'find_by_hash', lambda *a, **k: [])
     return generator
@@ -32,6 +32,28 @@ def test_invalid_input_is_rejected(text):
 def test_protected_term_must_come_from_input():
     with pytest.raises(ValueError, match='present'):
         module.validate_input(ORIGINAL, ['کراچی'])
+
+
+def test_new_future_tense_cannot_pass_even_with_high_nli_score(pipeline):
+    pipeline.return_value['alternatives'] = ['لاہور میں 2026 کے دوران 12 نئے اسکول کھولے جائیں گے۔']
+    result = module.paraphrase('لاہور میں 2026 کے دوران 12 نئے اسکول کھولے گئے۔')
+    choice = result['alternatives'][0]
+    assert choice['status'] == 'needs_review'
+    assert choice['future_cues_preserved'] is False
+    assert any('Future-tense' in warning for warning in choice['warnings'])
+
+
+def test_chinese_stop_is_normalized_to_urdu_punctuation(pipeline):
+    pipeline.return_value['alternatives'] = [REWRITE.replace('۔', '。')]
+    result = module.paraphrase(ORIGINAL)
+    assert result['alternatives'][0]['text'] == REWRITE
+
+
+def test_changed_time_relationship_cannot_pass_on_nli_alone(pipeline):
+    pipeline.return_value['alternatives'] = ['لاہور میں 2026 تک 12 نئے اسکول کھولے گئے۔']
+    result = module.paraphrase('لاہور میں 2026 کے دوران 12 نئے اسکول کھولے گئے۔')
+    assert result['alternatives'][0]['status'] == 'needs_review'
+    assert result['alternatives'][0]['temporal_cues_preserved'] is False
 
 
 def test_rag_generation_and_meaning_check_preserve_original(pipeline):

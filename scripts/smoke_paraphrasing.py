@@ -1,4 +1,4 @@
-"""Explicit live Gemini check using public fixtures and local test accounts only."""
+"""Explicit live Local Qwen3 check using public fixtures and local test accounts only."""
 import argparse
 import json
 import re
@@ -11,7 +11,7 @@ import httpx
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--live', action='store_true', help='Authorize real Gemini generation requests (provider usage may be billed)')
+    parser.add_argument('--live', action='store_true', help='Authorize real Local Qwen3 generation requests (local CPU inference only)')
     parser.add_argument('--cases', type=int, choices=[1, 2, 3], default=1)
     args = parser.parse_args()
     if not args.live:
@@ -51,7 +51,7 @@ def main():
     signup(first)
     signup(other)
     config = first.get('/api/paraphrasing/config').json()
-    assert config['configured'] and config['provider'] == 'Google Gemini'
+    assert config['configured'] and config['provider'] == 'Local Qwen3'
     fixtures = json.loads(Path('tests/fixtures/urdu_paraphrasing_review.json').read_text(encoding='utf-8'))
     results = []
     for fixture in fixtures[:args.cases]:
@@ -62,7 +62,7 @@ def main():
         job_id = response.json()['id']
         assert other.get('/api/paraphrases/' + job_id).status_code == 404
         assert other.delete('/api/paraphrases/' + job_id).status_code == 404
-        for _ in range(150):
+        for _ in range(600):
             job = first.get('/api/paraphrases/' + job_id).json()
             if job['status'] not in {'queued', 'running'}:
                 break
@@ -70,7 +70,7 @@ def main():
         assert job['status'] in {'completed', 'needs_review'}, job.get('error', 'Generation did not complete')
         result = job['result']
         assert result['original_text'] == fixture['text']
-        assert result['provider'] == 'Google Gemini' and result['alternatives']
+        assert result['provider'] == 'Local Qwen3' and result['alternatives']
         assert result['retrieval']['vector_count'] == 1000000
         assert all('meaning_check' in a and 'warnings' in a for a in result['alternatives'])
         results.append({'case': fixture['id'], 'status': job['status'], 'result': result,
