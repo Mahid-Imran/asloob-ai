@@ -61,7 +61,9 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
       - run: npm test
+      - run: npm run test:gateway
       - run: npm run build
+      - run: npm run build:amplify
 
   required:
     name: CI required

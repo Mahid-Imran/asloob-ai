@@ -43,6 +43,11 @@ part of a supposedly free frontend deployment.
 
 ## Required before the full website can work publicly
 
+See [the PC backend connection guide](PC_BACKEND.md) for the implemented
+same-origin proxy, temporary authenticated tunnel, revised `.amplify` build
+output and private runtime-variable setup. The original static `dist` settings
+above apply only to the frontend-only deployment.
+
 Static frontend hosting alone does not run this project's Python API, Qdrant,
 local Qwen3 process, private SQLite workspace or SMTP service. Current browser
 requests use same-origin `/api/...` paths with same-origin session credentials.

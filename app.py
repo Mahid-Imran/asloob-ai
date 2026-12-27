@@ -25,6 +25,7 @@ from fastapi.responses import (
 
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from src.public_gateway import PCRelayMiddleware
 
 from starlette.concurrency import run_in_threadpool
 
@@ -86,7 +87,7 @@ UPLOAD_DIR.mkdir(
 
 UI_VERSION = "8.0-react"
 
-MAX_FILE_SIZE = 25 * 1024 * 1024
+MAX_FILE_SIZE = (4 if os.getenv('ASLOOB_PC_RELAY_KEY_FILE') else 25) * 1024 * 1024
 
 
 # =========================================================
@@ -144,6 +145,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+app.add_middleware(PCRelayMiddleware)
 
 
 # =========================================================
@@ -400,7 +402,7 @@ def save_uploaded_pdf(
             while chunk := file.file.read(1024 * 1024):
                 size += len(chunk)
                 if size > MAX_FILE_SIZE:
-                    raise HTTPException(400, "PDF is too large. Maximum size is 25 MB.")
+                    raise HTTPException(400, f"PDF is too large. Maximum size is {MAX_FILE_SIZE // (1024 * 1024)} MB.")
                 buffer.write(chunk)
     except Exception:
         upload_path.unlink(missing_ok=True)
