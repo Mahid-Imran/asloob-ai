@@ -454,6 +454,8 @@ export function DashboardPage() {
 }
 
 export function CheckerPage() {
+  const { config } = useAuth();
+  const maxUploadMB = config?.max_upload_mb || 25;
   const health = useLiveData("/api/health", { interval: 30000 });
   const billing = useLiveData("/api/billing", { interval: 30000 });
   const navigate = useNavigate();
@@ -477,10 +479,10 @@ export function CheckerPage() {
     if (
       !/\.pdf$/i.test(value.name) ||
       value.size === 0 ||
-      value.size > 25 * 1024 * 1024
+      value.size > maxUploadMB * 1024 * 1024
     ) {
       setFile(null);
-      setError("Choose a non-empty PDF no larger than 25 MB.");
+      setError(`Choose a non-empty PDF no larger than ${maxUploadMB} MB.`);
       return;
     }
     setFile(value);
@@ -603,7 +605,7 @@ export function CheckerPage() {
                 className="visually-hidden"
               />
               <span className="upload-limit">
-                PDF only · Up to 25 MB · Selectable Urdu text
+                PDF only · Up to {maxUploadMB} MB · Selectable Urdu text
               </span>
             </div>
             {file && (

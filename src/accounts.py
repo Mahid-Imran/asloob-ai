@@ -256,6 +256,9 @@ def _rate_limit(request, action, email="", limit=10, window=900):
 
 def email_enabled():
     host = os.getenv("SMTP_HOST", "127.0.0.1" if development() else "")
+    if not development() and os.getenv('ASLOOB_PC_RELAY_KEY_FILE'):
+        if host.lower() in {'127.0.0.1', 'localhost', '::1', 'mailpit', 'asloob-mailpit-1'}:
+            return False  # The local test inbox cannot verify public visitors' email addresses.
     return bool(host and os.getenv("SMTP_FROM", "Asloob <noreply@asloob.local>"))
 
 
@@ -501,6 +504,7 @@ def register_accounts(app):
     @router.get("/auth/config")
     def auth_config():
         return _json({"google_enabled": google_enabled(), "email_enabled": email_enabled(), "development": development(), "payments_enabled": False,
+                      "max_upload_mb": 4 if os.getenv('ASLOOB_PC_RELAY_KEY_FILE') else 25,
                       "gmail_only": env_bool("ASLOOB_GMAIL_ONLY"), "minimum_password_length": 12,
                       "mailbox_url": os.getenv("ASLOOB_DEV_MAILBOX_URL", "http://127.0.0.1:8025") if development() else None})
 
