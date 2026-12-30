@@ -18,6 +18,7 @@ from src.semantic_batch_search import (
 from src.semantic_checker import (
     load_semantic_threshold
 )
+from src.semantic_verifier import candidate_limit, verify_search_report
 
 
 # =========================================================
@@ -678,10 +679,12 @@ def check_pdf_combined_plagiarism(
                 query_texts=
                     query_texts,
 
-                top_k=1
+                top_k=candidate_limit()
             )
         )
 
+
+        semantic_report = verify_search_report(semantic_report, query_texts, semantic_threshold)
 
         semantic_search_time = (
 
@@ -921,6 +924,13 @@ def check_pdf_combined_plagiarism(
                 }
 
 
+        for item, query_report in zip(semantic_candidates, semantic_report['reports']):
+            result = results[item['global_index']]
+            if query_report.get('verification_review'):
+                result['semantic_review'] = query_report['verification_review']
+            if result['is_semantic_match'] and query_report['results'][0].get('verification'):
+                result['semantic_verification'] = query_report['results'][0]['verification']
+
     # =====================================================
     # ORIGINAL COUNTS
     # =====================================================
@@ -1146,6 +1156,7 @@ def check_pdf_combined_plagiarism(
                 ),
 
             **({"semantic_database_vectors": semantic_report["searched_vectors"]} if "searched_vectors" in semantic_report else {}),
+            **({'semantic_verifier': semantic_report['verifier']} if 'verifier' in semantic_report else {}),
 
             "semantic_search_time_seconds":
                 semantic_search_time

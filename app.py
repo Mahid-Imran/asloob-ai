@@ -25,6 +25,7 @@ from fastapi.responses import (
 
 from fastapi.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
+from src.public_gateway import PCRelayMiddleware
 
 from starlette.concurrency import run_in_threadpool
 
@@ -86,7 +87,7 @@ UPLOAD_DIR.mkdir(
 
 UI_VERSION = "8.0-react"
 
-MAX_FILE_SIZE = 25 * 1024 * 1024
+MAX_FILE_SIZE = (4 if os.getenv('ASLOOB_PC_RELAY_KEY_FILE') else 25) * 1024 * 1024
 
 
 # =========================================================
@@ -144,6 +145,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"]
 )
+app.add_middleware(PCRelayMiddleware)
 
 
 # =========================================================
@@ -285,10 +287,12 @@ def semantic_database_status():
     model_ready = semantic_model_cached()
     threshold_ready = SEMANTIC_THRESHOLD_FILE.exists()
     try:
+        from src.semantic_verifier import verifier_status
+        verification = verifier_status()
         backend = semantic_backend()
         if backend == "qdrant":
             result = dict(get_semantic_status())
-            result.update(model_ready=model_ready, threshold_ready=threshold_ready)
+            result.update(model_ready=model_ready, threshold_ready=threshold_ready, verification=verification)
             result["vectors_ready"] = result.get("vector_count", 0) > 0
             result["ok"] = bool(result.get("ok") and model_ready and threshold_ready)
             if not model_ready:
@@ -319,7 +323,7 @@ def semantic_database_status():
                 "model_ready": model_ready, "vectors_ready": count > 0,
                 "metadata_ready": metadata_ready, "threshold_ready": threshold_ready,
                 "vector_count": count, "indexed_vectors": count,
-                "expansion": read_expansion_progress(), "message": message}
+                "expansion": read_expansion_progress(), "message": message, "verification": verification}
     except Exception as failure:
         return {"ok": False, "backend": os.getenv("ASLOOB_SEMANTIC_BACKEND", "numpy"),
                 "model_ready": model_ready, "threshold_ready": threshold_ready,
@@ -398,7 +402,7 @@ def save_uploaded_pdf(
             while chunk := file.file.read(1024 * 1024):
                 size += len(chunk)
                 if size > MAX_FILE_SIZE:
-                    raise HTTPException(400, "PDF is too large. Maximum size is 25 MB.")
+                    raise HTTPException(400, f"PDF is too large. Maximum size is {MAX_FILE_SIZE // (1024 * 1024)} MB.")
                 buffer.write(chunk)
     except Exception:
         upload_path.unlink(missing_ok=True)
@@ -753,3 +757,11 @@ def metered_legacy_analysis(user, path):
         finish_usage(job_id, succeeded=True)
 
 register_workspace(app, validate_pdf_file, save_uploaded_pdf, delete_uploaded_pdf, require_exact_database, require_semantic_database, check_pdf_combined_plagiarism)
+
+from src.paraphrase_api import register_paraphrasing
+
+register_paraphrasing(app, require_exact_database, require_semantic_database)
+
+from src.document_rewrites import register_document_rewrites
+
+register_document_rewrites(app, require_exact_database, require_semantic_database)

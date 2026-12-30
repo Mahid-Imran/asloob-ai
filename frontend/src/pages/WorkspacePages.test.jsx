@@ -178,6 +178,25 @@ describe("originality report evidence", () => {
   });
 });
 
+describe("semantic meaning review", () => {
+  it("keeps an unconfirmed candidate visible without labeling it a semantic match", async () => {
+    const reviewed = structuredClone(job);
+    reviewed.report.semantic_matches = [];
+    reviewed.report.original[0].semantic_review = {
+      status: "needs_review",
+      candidate_text: "Candidate with different meaning",
+      source_url: "javascript:alert(1)",
+    };
+    api.mockResolvedValue(reviewed);
+    mount(ReportPage, "/report/report-one");
+    await screen.findByText("Review suggested");
+    expect(screen.getByText(/equivalent meaning was not confirmed/)).toBeInTheDocument();
+    expect(screen.getByText("Candidate with different meaning")).toBeInTheDocument();
+    expect(screen.queryByText("Semantic match")).not.toBeInTheDocument();
+    expect(document.querySelector('a[href^="javascript:"]')).toBeNull();
+  });
+});
+
 describe("document upload", () => {
   it("validates a PDF and posts the actual File in FormData before navigating to its job", async () => {
     mount(CheckerPage, "/checker");

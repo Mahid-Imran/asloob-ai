@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext";
 import { Alert, Badge, Icon, PageHeading, Spinner } from "../components/UI";
+import DepthSurface from "../components/DepthSurface";
 
 const count = (value) => Number(value || 0).toLocaleString();
 const percent = (value) => `${Number(Number(value || 0).toFixed(2))}%`;
@@ -308,8 +309,8 @@ export function DashboardPage() {
             Check a document
           </Link>
         </div>
-        <div className="dashboard-illustration" aria-hidden="true">
-          <div className="dashboard-paper">
+        <DepthSurface className="dashboard-illustration" aria-hidden="true">
+          <div className="dashboard-paper depth-plane">
             <span className="paper-caption">THE URDU WORD</span>
             <div lang="ur" dir="rtl">
               ہر لفظ کی
@@ -325,8 +326,21 @@ export function DashboardPage() {
             <Icon name="ShieldCheck" size={17} />
             Originality, with context
           </span>
-        </div>
+        </DepthSurface>
       </section>
+      <nav className="workspace-launchpad" aria-label="Writing tools">
+        {[
+          ["/checker", "FileScan", "Check originality", "Upload your PDF and explore the evidence.", "teal"],
+          ["/paraphrase", "Sparkles", "Refine your writing", "See suggested improvements. You decide.", "violet"],
+          ["/reports", "FolderCheck", "Explore your reports", "Your documents and results, together.", "gold"],
+        ].map(([to, icon, title, description, tone]) => (
+          <Link to={to} className={`launch-card ${tone}`} key={to}>
+            <span className="launch-icon"><Icon name={icon} size={22} /></span>
+            <span><strong>{title}</strong><small>{description}</small></span>
+            <Icon name="ChevronRight" size={17} />
+          </Link>
+        ))}
+      </nav>
       <div className="metric-grid">
         {[
           [
@@ -440,6 +454,8 @@ export function DashboardPage() {
 }
 
 export function CheckerPage() {
+  const { config } = useAuth();
+  const maxUploadMB = config?.max_upload_mb || 25;
   const health = useLiveData("/api/health", { interval: 30000 });
   const billing = useLiveData("/api/billing", { interval: 30000 });
   const navigate = useNavigate();
@@ -463,10 +479,10 @@ export function CheckerPage() {
     if (
       !/\.pdf$/i.test(value.name) ||
       value.size === 0 ||
-      value.size > 25 * 1024 * 1024
+      value.size > maxUploadMB * 1024 * 1024
     ) {
       setFile(null);
-      setError("Choose a non-empty PDF no larger than 25 MB.");
+      setError(`Choose a non-empty PDF no larger than ${maxUploadMB} MB.`);
       return;
     }
     setFile(value);
@@ -589,7 +605,7 @@ export function CheckerPage() {
                 className="visually-hidden"
               />
               <span className="upload-limit">
-                PDF only · Up to 25 MB · Selectable Urdu text
+                PDF only · Up to {maxUploadMB} MB · Selectable Urdu text
               </span>
             </div>
             {file && (
@@ -631,8 +647,7 @@ export function CheckerPage() {
             </button>
             <p className="privacy-note">
               <Icon name="LockKeyhole" size={14} />
-              Temporary uploads are removed after analysis. Your report stays in
-              your account.
+              After similarity analysis, Local Qwen3 reviews your analysed Urdu text for writing suggestions. Your document is changed only after your approval.
             </p>
           </form>
         </section>
@@ -680,6 +695,7 @@ export function CheckerPage() {
               Use selectable Urdu text. Scanned images need OCR first; very
               short passages may be excluded.
             </p>
+            <p>After similarity analysis, Qwen3 reviews the analysed document locally and highlights passages that could be improved. Say yes once to improve the recommended parts, or keep the document unchanged. Uncertain changes retain their original wording. A private source copy is retained with your report; deleting the report removes it.</p>
           </section>
         </aside>
       </div>
@@ -954,12 +970,14 @@ function Coverage({ report }) {
 
 function SentenceMatch({ match }) {
   const semantic = match.type === "semantic",
-    original = match.type === "original";
+    original = match.type === "original",
+    review = match.semantic_review;
+  const sources = review ? [{ url: review.source_url }] : match.sources;
   return (
     <article className={`match-card ${match.type}`}>
       <header className="match-header">
         <Badge status={match.type}>
-          {original ? "Unmatched" : semantic ? "Semantic match" : "Exact match"}
+          {original ? (review ? "Review suggested" : "Unmatched") : semantic ? "Semantic match" : "Exact match"}
         </Badge>
         <span>
           Page {match.page_number ?? "—"}
@@ -975,19 +993,26 @@ function SentenceMatch({ match }) {
       <p className="urdu uploaded-passage" lang="ur" dir="rtl">
         {match.uploaded_sentence}
       </p>
-      {!original && (
+      {review && (
+        <p className="hint">
+          Similar wording was found, but equivalent meaning was not confirmed.
+          Review the candidate below; this does not establish originality.
+        </p>
+      )}
+      {match.semantic_verification && <p className="hint">Passed the additional meaning check. Human review is still required.</p>}
+      {(!original || review) && (
         <>
           <div className="reference-passage">
             <span className="sentence-label">REFERENCE PASSAGE</span>
             <p className="urdu" lang="ur" dir="rtl">
-              {match.matched_text}
+              {review ? review.candidate_text : match.matched_text}
             </p>
           </div>
           <div className="match-sources">
             <Icon name="Link" size={14} />
             <div>
-              {match.sources?.length ? (
-                match.sources.map((source, index) => {
+              {sources?.length ? (
+                sources.map((source, index) => {
                   const href = safeSourceURL(source.url);
                   return href ? (
                     <a
@@ -1122,11 +1147,14 @@ export function ReportPage() {
     ["semantic", report.semantic_matches || []],
     ["original", report.original || []],
   ];
+  const reviewCount = (report.original || []).filter((value) => value.semantic_review).length;
   const matches = groups
     .filter(([type]) =>
-      filter === "all" ? type !== "original" : type === filter,
+      filter === "all" || type === filter,
     )
-    .flatMap(([type, values]) => values.map((value) => ({ ...value, type })));
+    .flatMap(([type, values]) => values
+      .filter((value) => filter !== "all" || type !== "original" || value.semantic_review)
+      .map((value) => ({ ...value, type })));
   function download() {
     const url = URL.createObjectURL(
       new Blob([JSON.stringify(report, null, 2)], { type: "application/json" }),
@@ -1225,6 +1253,10 @@ export function ReportPage() {
         confidence threshold: {percent(summary.semantic_threshold_percentage)}.
       </Alert>
       <Coverage report={report} />
+      <section className="panel report-improvement-cta">
+        <div><h2>Improve your document</h2><p>See recommended passages highlighted in the full document. Say yes once to rephrase eligible parts and download an updated DOCX, or keep your original wording.</p></div>
+        <Link className="button secondary" to={`/improve/${encodeURIComponent(job.id)}`}><Icon name="Sparkles" size={18} />Review improvements</Link>
+      </section>
       <section className="sentence-section">
         <div className="panel-heading">
           <div>
@@ -1240,9 +1272,9 @@ export function ReportPage() {
           {[
             [
               "all",
-              "All matches",
+              reviewCount ? "Matches & review" : "All matches",
               (report.exact_matches?.length || 0) +
-                (report.semantic_matches?.length || 0),
+                (report.semantic_matches?.length || 0) + reviewCount,
             ],
             ["exact", "Exact", report.exact_matches?.length || 0],
             ["semantic", "Semantic", report.semantic_matches?.length || 0],

@@ -4,6 +4,10 @@
 !.env.example
 .vscode/
 .idea/
+.aws/
+.secrets/
+amplify.local.json
+.amplify/
 
 # Local runtimes, dependencies, and compiled frontend
 .venv/
@@ -38,6 +42,7 @@ data/checkpoints/
 data/reports/
 data/semantic/*
 !data/semantic/semantic_threshold.json
+data/generation/
 *.npy
 *.parquet
 uploads/

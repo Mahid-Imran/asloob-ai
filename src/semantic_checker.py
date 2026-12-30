@@ -1,4 +1,5 @@
 import json
+from src.semantic_verifier import candidate_limit, verify_search_report
 
 from pathlib import Path
 
@@ -271,9 +272,11 @@ def check_pdf_semantic_plagiarism(
         query_texts=
             query_texts,
 
-        top_k=1
+        top_k=candidate_limit()
     )
 
+
+    search_report = verify_search_report(search_report, query_texts, threshold)
 
     # =====================================================
     # CLASSIFY RESULTS
@@ -383,6 +386,8 @@ def check_pdf_semantic_plagiarism(
 
             "is_semantic_match":
                 is_semantic_match,
+            "semantic_review": query_report.get('verification_review'),
+            "semantic_verification": best_match.get('verification') if best_match else None,
 
             "similarity_score":
                 round(
