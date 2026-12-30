@@ -6,6 +6,26 @@ The React application in `frontend/` includes a public home page, features, pric
 
 Accounts and reports persist in SQLite across restarts. Passwords are stored as Argon2id hashes. Analysis and report access require a verified account; changes use session cookies and CSRF protection. See [account, Google, and email setup](docs/ACCOUNT_SETUP.md) before configuring a public website.
 
+## Implementation status
+
+The current implementation includes PDF similarity analysis, source evidence and private JSON reports, a responsive React workspace, account verification/password recovery/optional Google sign-in, and local-model document improvement. After analysis, the local writing model inspects the retained document and groups recommended edits into passages. The user can keep the original or approve generation; eligible checked replacements can be exported as an editable DOCX. The original PDF remains unchanged. See [document improvements](docs/DOCUMENT_REWRITING.md) and [local model validation](docs/LOCAL_MODEL_VALIDATION.md).
+
+The development deployment most recently verified on 30 December 2026 used **45,595,328 exact sentence records** and **1,000,000 semantic vectors**, both healthy. These are observed reference counts, not an accuracy guarantee or complete Urdu coverage. Semantic candidates and generated writing still require human judgment.
+
+| Capability | Implementation and remaining work |
+| --- | --- |
+| PDF intake, exact/semantic search and reports | Implemented; independent quality and performance acceptance remains open. |
+| Local Urdu paraphrasing | Qwen3-4B via llama.cpp, with corpus retrieval, document inspection, approval and DOCX output. No ASLOOB-specific fine-tuning or hosted generation fallback. |
+| Web and accounts | React/JavaScript/JSX, Python/FastAPI, SQLite, session/CSRF protections and configurable Google OAuth/SMTP. Credentials must be supplied privately for each installation. |
+| Additional input | Direct text plagiarism analysis and DOCX upload/extraction remain unfinished. DOCX export does not provide DOCX input support. |
+| Language assistance | Dedicated grammar correction and contextual synonym suggestions remain unfinished. |
+| Mobile and OCR | Flutter/Dart application, camera review and OCR remain unfinished. |
+| Release preparation | Administrator roles, post-use feedback, independent accuracy/usability/speed evaluation and clean-server restore validation remain incomplete. |
+
+The [Phase II SDS assessment](docs/PHASE_II_SDS_ASSESSMENT.md) estimates **63% implementation / 37% remaining** across 33 equally weighted mandatory stories. This is an engineering estimate, not accepted story points, measured model accuracy or release approval. The core technologies match the SDS; Flutter remains unimplemented, while local Qwen3 and ONNX verification are additional design choices. The exact-only headline follows the current product instruction; SDS decision D01 still needs reconciliation with its older combined-coverage acceptance wording.
+
+The current development setup is **local only** at `http://127.0.0.1:8000`; its public PC tunnel was stopped. The optional [Amplify/PC gateway guide](docs/PC_BACKEND.md) remains available for an explicitly configured demonstration. An [Oracle migration assessment](docs/ORACLE_MIGRATION_ASSESSMENT.md) is prepared, but VM creation encountered capacity limits. No laptop-independent production deployment is claimed.
+
 ## Fresh clone
 
 ```powershell
@@ -14,7 +34,7 @@ cd asloob-ai
 Copy-Item .env.example .env
 ```
 
-The default `main` branch contains the application source, frontend, tests, and deployment configuration. The `frontend` branch is also retained. Edit the copied configuration for your machine; never replace an existing private `.env` without checking its settings.
+Check the branch or release revision before following these instructions: the current local-model/passage/gateway work was published on feature branches for review, and may not yet be merged into `main`. Use the branch attached to the current implementation pull request when reviewing that work. The historical `frontend` branch is retained. Edit the copied configuration for your machine; never replace an existing private `.env` without checking its settings.
 
 Before starting analysis, provide the existing full Qdrant database volume, the semantic index selected in configuration, and the cached embedding model. The NumPy backend needs the metadata/vector pair listed below; the expanding Qdrant backend needs its bound vector collection. These are external runtime assets, not application source. A source clone does not contain the 45-million-record database. Review the database and model setup sections before running the launcher.
 
@@ -35,6 +55,14 @@ powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -LocalApi -Dev
 ```
 
 This builds the React frontend with your local Node.js installation, starts Qdrant with the existing full database volume, and serves the compiled application through FastAPI on port 8000. Install Node.js 24 LTS before using `-LocalApi`; the full Docker startup builds the frontend inside its Node.js stage instead. The API connects to `http://127.0.0.1:6333` and the `asloob_exact_full` collection. No sample collection is imported or selected automatically.
+
+For the existing workstation with local writing-model assets and real SMTP already configured, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts/Start-Asloob.ps1 -LocalApi -LocalWriting
+```
+
+For local-only use, keep `ASLOOB_ENV=development` and `ASLOOB_PUBLIC_URL=http://127.0.0.1:8000` in your private `.env`. Omit `-DevEmail` to retain real SMTP delivery instead of redirecting mail to Mailpit. Google OAuth must register the matching local callback separately; a production callback alone does not enable local Google sign-in. See [local model setup](docs/LOCAL_MODEL.md) before enabling writing on a fresh installation.
 
 The application-image build downloads CPU dependencies and can take time. The Dockerfile uses longer timeouts and resumable-download retries; local API startup is available without that application image. The account website can be used while Qdrant loads; document analysis waits until its dependencies are ready.
 
